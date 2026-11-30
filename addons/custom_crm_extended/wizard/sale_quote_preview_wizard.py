@@ -688,7 +688,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
                 rows += (
                     '<tr style="page-break-inside:auto;">'
                     '<td style="border:1px solid #000;background:#ffffff;"></td>'
-                    '<td colspan="%d" style="padding:6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;width:93%% !important;page-break-inside:auto;">%s</td>'
+                    '<td colspan="%d" style="padding:6px 10px 6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;width:93%% !important;page-break-inside:auto;">%s</td>'
                     '</tr>'
                 ) % (colspan_val, sub_table_styled)
 
@@ -1481,6 +1481,8 @@ class SaleQuotePreviewWizard(models.TransientModel):
                     merged_cell = merged_cell.merge(sub_cells[ci])
 
                 avail_dxa = sum(col_dxa[1:])
+                # Leave equal small gap on left and right (left=40 dxa ~ 2pt, right=40 dxa ~ 2pt)
+                table_dxa = avail_dxa - 80
                 format_cell(merged_cell, avail_dxa, _Inches(avail_dxa / 1440.0), top=30, bottom=30, left=40, right=40, nowrap=False)
 
                 try:
@@ -1496,22 +1498,22 @@ class SaleQuotePreviewWizard(models.TransientModel):
                                 nest_t.style = 'Table Grid'
                                 nest_t.autofit = False
 
-                                # Force nested table width to 100% of available merged cell width
+                                # Force nested table width with matching margin on right
                                 tblPr = nest_t._tbl.tblPr
                                 for existing_w in tblPr.findall(_qnm('w:tblW')):
                                     tblPr.remove(existing_w)
                                 tblW = _OEM('w:tblW')
-                                tblW.set(_qnm('w:w'), str(avail_dxa))
+                                tblW.set(_qnm('w:w'), str(table_dxa))
                                 tblW.set(_qnm('w:type'), 'dxa')
                                 tblPr.append(tblW)
 
                                 # Column widths: 30%/70% for 2-column tables, even split for others
                                 col_widths_dxa = []
                                 if n_cols == 2:
-                                    w0 = int(avail_dxa * 0.30)
-                                    col_widths_dxa = [w0, avail_dxa - w0]
+                                    w0 = int(table_dxa * 0.30)
+                                    col_widths_dxa = [w0, table_dxa - w0]
                                 else:
-                                    eq_w = avail_dxa // n_cols
+                                    eq_w = table_dxa // n_cols
                                     col_widths_dxa = [eq_w] * n_cols
 
                                 tblGrid = nest_t._tbl.tblGrid
