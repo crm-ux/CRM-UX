@@ -54,9 +54,9 @@
                             <div class="col-md-4 text-center border-start ps-3">
                                 <label for="custom_logo" string="Company Logo / Header Image" class="fw-bold mb-2 d-block text-dark"/>
                                 <field name="custom_logo" widget="image" class="oe_avatar"
-                                       options="{'preview_image': 'company_logo', 'size': [180, 80]}"/>
+                                       options="{'preview_image': 'custom_logo', 'size': [180, 80]}"/>
                                 <div class="text-muted small mt-1">
-                                    <i class="fa fa-camera me-1"/> Click above image to change or upload new logo.
+                                    <i class="fa fa-camera me-1"/> Click image to upload / change logo.
                                 </div>
                             </div>
                         </div>

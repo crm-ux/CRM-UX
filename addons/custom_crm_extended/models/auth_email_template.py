@@ -19,23 +19,27 @@ class AuthEmailTemplate(models.Model):
     subject = fields.Char(string='Email Subject', required=True)
     
     # Header Branding & Logo
-    company_name = fields.Char(string='Company Brand Name', compute='_compute_branding', store=True, readonly=False)
-    use_custom_logo = fields.Boolean(string='Use Custom Header Image', default=False)
-    custom_logo = fields.Binary(string='Company Logo / Header Image', compute='_compute_branding', store=True, readonly=False)
-    company_logo = fields.Binary(string='Active Company Logo', compute='_compute_company_logo')
+    company_name = fields.Char(string='Company Brand Name', compute='_compute_branding', inverse='_inverse_company_name', store=True)
+    custom_logo = fields.Binary(string='Company Logo / Header Image', compute='_compute_branding', inverse='_inverse_custom_logo', store=True)
+    raw_custom_name = fields.Char(string='Custom Brand Name', copy=False)
+    raw_custom_logo = fields.Binary(string='Custom Logo Uploaded', copy=False)
 
-    @api.depends('name')
+    @api.depends('raw_custom_name', 'raw_custom_logo')
     def _compute_branding(self):
+        comp = self.env.company
+        comp_name = comp.name if comp else 'UltraWin Technologies'
+        comp_logo = comp.logo if comp else False
         for rec in self:
-            comp = self.env.company
-            if not rec.company_name and comp:
-                rec.company_name = comp.name or ''
-            if not rec.custom_logo and comp and comp.logo:
-                rec.custom_logo = comp.logo
+            rec.company_name = rec.raw_custom_name or comp_name
+            rec.custom_logo = rec.raw_custom_logo or comp_logo
 
-    def _compute_company_logo(self):
+    def _inverse_company_name(self):
         for rec in self:
-            rec.company_logo = rec.custom_logo or (self.env.company.logo if self.env.company else False)
+            rec.raw_custom_name = rec.company_name
+
+    def _inverse_custom_logo(self):
+        for rec in self:
+            rec.raw_custom_logo = rec.custom_logo
 
     # Content Fields
     heading = fields.Char(string='Email Heading / Title', required=True)
@@ -56,7 +60,7 @@ class AuthEmailTemplate(models.Model):
     preview_html = fields.Html(string='Live Email Preview', compute='_compute_preview_html')
 
     @api.depends('name', 'subject', 'company_name', 'heading', 'body_text', 'show_user_id', 'user_id_label',
-                 'button_label', 'button_color', 'footer_text', 'use_custom_logo', 'custom_logo')
+                 'button_label', 'button_color', 'footer_text', 'custom_logo', 'raw_custom_name', 'raw_custom_logo')
     def _compute_preview_html(self):
         base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
         company = self.env.company
@@ -65,8 +69,8 @@ class AuthEmailTemplate(models.Model):
         for rec in self:
             active_comp_name = rec.company_name or default_company_name
 
-            # Header image / Logo HTML - always show the company logo or custom uploaded image
-            if rec.use_custom_logo and rec.custom_logo:
+            # Header image / Logo HTML - always show the custom logo or company logo
+            if rec.custom_logo:
                 img_src = f"/web/image?model=auth.email.template&id={rec.id}&field=custom_logo"
                 logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{active_comp_name}"/>'
             elif company and company.logo:
