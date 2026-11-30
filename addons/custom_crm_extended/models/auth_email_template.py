@@ -19,11 +19,19 @@ class AuthEmailTemplate(models.Model):
     subject = fields.Char(string='Email Subject', required=True)
     
     # Header Branding & Logo
-    company_name = fields.Char(string='Company Brand Name',
-                               help='Defaults to current company name. Can be changed if client wants a custom brand name.')
+    company_name = fields.Char(string='Company Brand Name', compute='_compute_branding', store=True, readonly=False)
     use_custom_logo = fields.Boolean(string='Use Custom Header Image', default=False)
-    custom_logo = fields.Binary(string='Custom Header Image')
+    custom_logo = fields.Binary(string='Company Logo / Header Image', compute='_compute_branding', store=True, readonly=False)
     company_logo = fields.Binary(string='Active Company Logo', compute='_compute_company_logo')
+
+    @api.depends('name')
+    def _compute_branding(self):
+        for rec in self:
+            comp = self.env.company
+            if not rec.company_name and comp:
+                rec.company_name = comp.name or ''
+            if not rec.custom_logo and comp and comp.logo:
+                rec.custom_logo = comp.logo
 
     def _compute_company_logo(self):
         for rec in self:
@@ -136,4 +144,15 @@ class AuthEmailTemplate(models.Model):
             </div>
             '''
             rec.preview_html = html
+
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        company = self.env.company
+        if company:
+            if 'company_name' in fields_list and not res.get('company_name'):
+                res['company_name'] = company.name or ''
+            if 'custom_logo' in fields_list and not res.get('custom_logo') and company.logo:
+                res['custom_logo'] = company.logo
+        return res
 
