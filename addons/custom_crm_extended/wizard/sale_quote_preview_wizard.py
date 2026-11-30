@@ -679,9 +679,9 @@ class SaleQuotePreviewWizard(models.TransientModel):
 
                 colspan_val = 6 if has_discount_pdf else 5
                 rows += (
-                    '<tr>'
+                    '<tr style="page-break-inside:auto;">'
                     '<td style="border:1px solid #000;background:#ffffff;"></td>'
-                    '<td colspan="%d" style="padding:6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;width:93%% !important;">%s</td>'
+                    '<td colspan="%d" style="padding:6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;width:93%% !important;page-break-inside:auto;">%s</td>'
                     '</tr>'
                 ) % (colspan_val, sub_table_styled)
 
@@ -1459,8 +1459,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
 
             if docx_table_html:
                 sub_row = table.add_row()
-                sub_row_trPr = sub_row._tr.get_or_add_trPr()
-                sub_row_trPr.append(OxmlElement('w:cantSplit'))
+                # Do NOT add w:cantSplit to sub_row so it can split and continue naturally across pages
                 sub_cells = sub_row.cells
                 ncols = len(headers)
 
@@ -1510,10 +1509,13 @@ class SaleQuotePreviewWizard(models.TransientModel):
                                     tblGrid.append(gc)
 
                                 for r_i, tr_el in enumerate(tr_tags):
+                                    nest_row = nest_t.rows[r_i]
+                                    nest_r_trPr = nest_row._tr.get_or_add_trPr()
+                                    nest_r_trPr.append(OxmlElement('w:cantSplit'))
                                     cell_els = tr_el.find_all(['td', 'th'])
                                     for c_i, c_el in enumerate(cell_els):
                                         if c_i < n_cols:
-                                            w_c = nest_t.rows[r_i].cells[c_i]
+                                            w_c = nest_row.cells[c_i]
                                             format_cell(w_c, nest_col_dxa, _Inches(nest_col_dxa / 1440.0), top=25, bottom=25, left=35, right=35, nowrap=False)
                                             if c_el.name == 'th':
                                                 shd = _OEM('w:shd')
