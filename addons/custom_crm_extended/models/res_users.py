@@ -948,7 +948,8 @@ class ResUsers(models.Model):
         mail_server = self.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
 
         for user in self:
-            if not user.email:
+            recipient_email = user.email or user.partner_id.email or (user.login if '@' in (user.login or '') else False)
+            if not recipient_email:
                 return {
                     'type': 'ir.actions.client',
                     'tag': 'display_notification',
@@ -982,13 +983,13 @@ class ResUsers(models.Model):
                     subject = f"Welcome to {comp_name} - Set Your Password"
                     body_html = f"<p>Hello {user.name},</p><p>Please use this link to set your password: <a href='{signup_url}'>Set Password</a></p>"
 
-                # 3. Create and send email immediately
+                # 3. Create and send email immediately (auto_delete=False so it stays in Settings > Technical > Emails)
                 mail_values = {
                     'subject': subject,
                     'body_html': body_html,
-                    'email_to': user.email,
+                    'email_to': recipient_email,
                     'email_from': email_from,
-                    'auto_delete': True,
+                    'auto_delete': False,
                 }
                 if mail_server:
                     mail_values['mail_server_id'] = mail_server.id
@@ -1018,7 +1019,7 @@ class ResUsers(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': 'Invitation Sent',
-                'message': f'Invitation email sent successfully to {self.email or rec_name}!',
+                'message': f'Invitation email sent successfully to {recipient_email}!',
                 'type': 'success',
                 'sticky': False,
             }
