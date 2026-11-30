@@ -162,3 +162,96 @@ class AuthEmailTemplate(models.Model):
             '''
             rec.preview_html = html
 
+    def render_email_content(self, user, action_url=''):
+        """Renders dynamic email subject and HTML body for a specific user and company."""
+        self.ensure_one()
+        company = user.company_id or self.env.company
+        comp_name = self.company_name or (company.name if company else 'CRM')
+        
+        # Base URL for logo and links
+        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
+        
+        # Logo HTML
+        if self.custom_logo:
+            logo_src = f"{base_url}/web/image?model=auth.email.template&id={self.id}&field=custom_logo"
+            logo_html = f'<img src="{logo_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{comp_name}"/>'
+        elif company and company.logo:
+            logo_src = f"{base_url}/web/image?model=res.company&id={company.id}&field=logo"
+            logo_html = f'<img src="{logo_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{comp_name}"/>'
+        else:
+            logo_html = f'<div style="width: 50px; height: 50px; background: {self.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; line-height: 50px; margin: 0 auto;">{comp_name[:1]}</div>'
+
+        # User Login Row
+        user_id_row = ''
+        if self.show_user_id:
+            label = self.user_id_label or 'User ID / Login'
+            login_val = user.login or user.email or ''
+            user_id_row = f'''
+            <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 12px 18px; margin: 18px 0; text-align: left;">
+                <span style="color: #64748B; font-size: 12px; display: block; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">{label}</span>
+                <strong style="color: #0F172A; font-size: 15px; font-family: monospace;">{login_val}</strong>
+            </div>
+            '''
+
+        # Action Button
+        btn_html = ''
+        if self.button_label and action_url:
+            btn_color = self.button_color or '#1a3d6e'
+            btn_html = f'''
+            <div style="text-align: center; margin: 26px 0;">
+                <a href="{action_url}" style="background: {btn_color}; color: #FFFFFF !important; text-decoration: none; padding: 13px 32px; border-radius: 6px; font-weight: 600; font-size: 14px; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    {self.button_label}
+                </a>
+            </div>
+            '''
+
+        raw_body = (self.body_text or '').replace('\n', '<br/>')
+        raw_footer = (self.footer_text or '').replace('\n', '<br/>')
+        user_name = user.name or user.login or 'User'
+
+        body_html = f'''
+        <div style="background-color: #F1F5F9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+            <div style="max-width: 540px; margin: 0 auto; background: #FFFFFF; border-radius: 10px; border: 1px solid #E2E8F0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); overflow: hidden;">
+                
+                <div style="background: #FFFFFF; padding: 25px 30px 15px 30px; text-align: center; border-bottom: 2px solid #F1F5F9;">
+                    {logo_html}
+                    <h3 style="color: #1E293B; margin: 10px 0 0 0; font-size: 18px; font-weight: 700;">{comp_name}</h3>
+                </div>
+
+                <div style="padding: 28px 32px;">
+                    <h2 style="color: {self.button_color or '#1a3d6e'}; font-size: 18px; margin: 0 0 16px 0; font-weight: 700;">
+                        {self.heading or ''}
+                    </h2>
+
+                    <p style="color: #334155; font-size: 14px; margin: 0 0 14px 0;">Hello <strong>{user_name}</strong>,</p>
+
+                    <div style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;">
+                        {raw_body}
+                    </div>
+
+                    {user_id_row}
+
+                    {btn_html}
+
+                    <div style="color: #64748B; font-size: 12px; line-height: 1.5; margin-top: 20px; border-top: 1px solid #F1F5F9; padding-top: 14px;">
+                        {raw_footer}
+                    </div>
+                </div>
+
+                <div style="background: #F8FAFC; padding: 14px 20px; text-align: center; border-top: 1px solid #E2E8F0;">
+                    <p style="color: #94A3B8; font-size: 11px; margin: 0;">
+                        &copy; {comp_name}. All rights reserved.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+        '''
+
+        # Dynamic subject
+        subject = self.subject or f"Notification from {comp_name}"
+        return {
+            'subject': subject,
+            'body_html': body_html,
+        }
+

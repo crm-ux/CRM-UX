@@ -273,27 +273,28 @@ try:
                     if '34.14.132.247' in reset_url and ':8070' not in reset_url:
                         reset_url = reset_url.replace('34.14.132.247', '34.14.132.247:8070')
 
-                    # Compose professional branded email body
+                    # Check if dynamic Template 2 is configured
+                    tmpl = request.env['auth.email.template'].sudo().search([('template_key', '=', 'reset_password')], limit=1)
                     company = user.company_id or request.env.company
-                    company_name = company.name or "YantraConnect CRM"
-                    
-                    body_html = f"""
-                    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 30px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;">
-                        <div style="text-align: center; margin-bottom: 25px;">
-                            <div style="width: 55px; height: 55px; background: #1a3d6e; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 26px; font-weight: bold; line-height: 55px; margin-bottom: 10px;">Y</div>
-                            <h2 style="color: #1a3d6e; margin: 0; font-size: 22px;">{company_name}</h2>
-                            <p style="color: #64748B; font-size: 13px; margin: 4px 0 0 0;">Password Reset Request</p>
+                    comp_name = (tmpl and tmpl.company_name) or (company.name if company else "CRM")
+
+                    if tmpl:
+                        rendered = tmpl.render_email_content(user=user, action_url=reset_url)
+                        subject = rendered['subject']
+                        body_html = rendered['body_html']
+                    else:
+                        subject = f"Password Reset Instructions - {comp_name}"
+                        body_html = f"""
+                        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 30px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;">
+                            <h2 style="color: #1a3d6e; margin: 0 0 15px 0;">{comp_name}</h2>
+                            <p style="color: #1E293B; font-size: 14px;">Hello <strong>{user.name}</strong>,</p>
+                            <p style="color: #475569; font-size: 14px;">A password reset was requested for your CRM account. Click the button below:</p>
+                            <div style="text-align: center; margin: 30px 0;">
+                                <a href="{reset_url}" style="background: #1a3d6e; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">Reset Password</a>
+                            </div>
+                            <p style="color: #64748B; font-size: 12px;">If you did not request a password reset, you can safely ignore this email.</p>
                         </div>
-                        <p style="color: #1E293B; font-size: 14px; line-height: 1.6;">Hello <strong>{user.name}</strong>,</p>
-                        <p style="color: #475569; font-size: 14px; line-height: 1.6;">A password reset was requested for your CRM account. Click the button below to choose your new password:</p>
-                        <div style="text-align: center; margin: 30px 0;">
-                            <a href="{reset_url}" style="background: #1a3d6e; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">Reset Password</a>
-                        </div>
-                        <p style="color: #64748B; font-size: 12px; line-height: 1.5;">If you did not request a password reset, you can safely ignore this email.</p>
-                        <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 25px 0;"/>
-                        <p style="color: #94A3B8; font-size: 11px; text-align: center; margin: 0;">&copy; {company_name}. All rights reserved.</p>
-                    </div>
-                    """
+                        """
                     
                     mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
                     user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
@@ -349,7 +350,35 @@ try:
                     if token:
                         partner = request.env['res.partner'].sudo().search([('signup_token', '=', token)], limit=1)
                         if partner and partner.user_ids:
-                            partner.user_ids.sudo().write({'invitation_state': 'confirmed'})
+                            target_user = partner.user_ids[0].sudo()
+                            target_user.write({'invitation_state': 'confirmed'})
+                            
+                            # Send Template 3 (Password Changed / Account Confirmed) if enabled
+                            tmpl3 = request.env['auth.email.template'].sudo().search([('template_key', '=', 'password_changed')], limit=1)
+                            if tmpl3 and tmpl3.send_confirmation and target_user.email:
+                                try:
+                                    base_url = request.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
+                                    login_url = f"{base_url}/web/login"
+                                    rendered3 = tmpl3.render_email_content(user=target_user, action_url=login_url)
+                                    mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
+                                    user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
+                                    company = target_user.company_id or request.env.company
+                                    comp_name = tmpl3.company_name or (company.name if company else 'CRM')
+                                    
+                                    mail_vals3 = {
+                                        'subject': rendered3['subject'],
+                                        'body_html': rendered3['body_html'],
+                                        'email_to': target_user.email,
+                                        'email_from': f"{comp_name} <{user_smtp}>",
+                                        'auto_delete': True,
+                                    }
+                                    if mail_server:
+                                        mail_vals3['mail_server_id'] = mail_server.id
+                                    m3 = request.env['mail.mail'].sudo().create(mail_vals3)
+                                    m3.send(raise_exception=False)
+                                except Exception as err:
+                                    import logging
+                                    logging.getLogger(__name__).warning("Failed to send password changed confirmation: %s", err)
                     from urllib.parse import quote_plus
                     msg = quote_plus("Password reset successfully! Please log in with your new password.")
                     return request.redirect(f"/web/session/logout?redirect=/web/login%3Fmessage%3D{msg}")

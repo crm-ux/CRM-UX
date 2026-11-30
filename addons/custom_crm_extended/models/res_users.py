@@ -942,7 +942,11 @@ class ResUsers(models.Model):
     ], string='Invitation Status', default='new', tracking=True, copy=False)
 
     def action_reset_password(self):
-        """Send an invitation / password reset email with client-friendly toast and error catch."""
+        """Send an invitation / activation email using Template 1 (auth.email.template) with friendly toast and error catch."""
+        tmpl = self.env['auth.email.template'].sudo().search([('template_key', '=', 'employee_invitation')], limit=1)
+        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
+        mail_server = self.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
+
         for user in self:
             if not user.email:
                 return {
@@ -956,8 +960,42 @@ class ResUsers(models.Model):
                     }
                 }
             try:
-                # Call standard Odoo auth_signup/base reset password method
-                super(ResUsers, user).action_reset_password()
+                # 1. Generate standard signup token & URL on partner
+                user.partner_id.signup_prepare()
+                signup_url = user.partner_id._get_signup_url_for_action(action='/web/signup')[user.partner_id.id]
+
+                # Ensure base URL is attached
+                if not signup_url.startswith('http'):
+                    signup_url = f"{base_url}{signup_url}"
+
+                # 2. Render dynamic content from Template 1 if available
+                company = user.company_id or self.env.company
+                comp_name = (tmpl and tmpl.company_name) or (company.name if company else 'CRM')
+                user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
+                email_from = f"{comp_name} <{user_smtp}>"
+
+                if tmpl:
+                    rendered = tmpl.render_email_content(user=user, action_url=signup_url)
+                    subject = rendered['subject']
+                    body_html = rendered['body_html']
+                else:
+                    subject = f"Welcome to {comp_name} - Set Your Password"
+                    body_html = f"<p>Hello {user.name},</p><p>Please use this link to set your password: <a href='{signup_url}'>Set Password</a></p>"
+
+                # 3. Create and send email immediately
+                mail_values = {
+                    'subject': subject,
+                    'body_html': body_html,
+                    'email_to': user.email,
+                    'email_from': email_from,
+                    'auto_delete': True,
+                }
+                if mail_server:
+                    mail_values['mail_server_id'] = mail_server.id
+
+                mail = self.env['mail.mail'].sudo().create(mail_values)
+                mail.send(raise_exception=True)
+
                 user.write({'invitation_state': 'pending'})
             except Exception as e:
                 import logging
