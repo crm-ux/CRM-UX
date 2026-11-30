@@ -981,7 +981,7 @@ class CrmDashboard extends Component {
     }
     openEmailLogs(ev) {
         if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-        this.actionService.doAction("mail.action_view_mail_mail");
+        this.actionService.doAction("custom_crm_extended.action_crm_system_mail_logs");
     }
     openContacts() {
         if (!this.state.isAdmin && !this.state.canViewCustomer) {

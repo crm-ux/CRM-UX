@@ -57,6 +57,7 @@
         'views/crm_notification_views.xml',
         'data/auth_email_template_data.xml',
         'views/auth_email_template_views.xml',
+        'views/crm_email_logs_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
