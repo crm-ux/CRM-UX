@@ -30,17 +30,15 @@ class AuthEmailTemplate(models.Model):
             rec.display_logo = rec.custom_logo or c_logo
 
     @api.model
-    def default_get(self, fields_list):
-        # Auto-clean dummy test template if still exists
-        dummy = self.search([('name', '=', 'Dummy Test Template (Temporary)')])
-        if dummy:
-            dummy.unlink()
-        res = super().default_get(fields_list)
-        comp = self.env.company
-        if comp:
-            if 'company_name' in fields_list and not res.get('company_name'):
-                res['company_name'] = comp.name or ''
-        return res
+    def web_search_read(self, domain=None, specification=None, offset=0, limit=None, order=None, count_limit=None):
+        # Auto-delete dummy test template permanently from Postgres table
+        try:
+            dummy = self.sudo().search([('name', 'ilike', 'Dummy Test Template')])
+            if dummy:
+                dummy.unlink()
+        except Exception:
+            pass
+        return super().web_search_read(domain=domain, specification=specification, offset=offset, limit=limit, order=order, count_limit=count_limit)
 
     def read(self, fields=None, load='_classic_read'):
         """Ensure form view read delivers company name and logo even if database column was empty."""
