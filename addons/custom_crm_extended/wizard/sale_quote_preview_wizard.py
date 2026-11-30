@@ -660,14 +660,28 @@ class SaleQuotePreviewWizard(models.TransientModel):
                          '</tr>') % (idx2, desc, hsn, qty, _indian_format(unit_price), _indian_format(amount))
 
             if table_html:
-                sub_table_styled = table_html
-                if 'style=' not in sub_table_styled[:40]:
-                    sub_table_styled = sub_table_styled.replace('<table', '<table style="width:100%;border-collapse:collapse;margin:4px 0;background:#ffffff;"', 1)
+                from bs4 import BeautifulSoup as _BS
+                soup_pdf = _BS(table_html, 'html.parser')
+                tbl_pdf = soup_pdf.find('table')
+                if tbl_pdf:
+                    tbl_pdf['style'] = 'width:100% !important;border-collapse:collapse;margin:4px 0;background:#ffffff;table-layout:fixed;'
+                    trs = tbl_pdf.find_all('tr')
+                    if trs:
+                        max_c = max(len(tr.find_all(['td', 'th'])) for tr in trs)
+                        c_pct = int(100 / max_c) if max_c else 50
+                        for tr_el in trs:
+                            for c_el in tr_el.find_all(['td', 'th']):
+                                existing_s = c_el.get('style', '')
+                                c_el['style'] = f'border:1px solid #cbd5e1;padding:5px 8px;width:{c_pct}% !important;' + existing_s
+                    sub_table_styled = str(tbl_pdf)
+                else:
+                    sub_table_styled = table_html
+
                 colspan_val = 6 if has_discount_pdf else 5
                 rows += (
                     '<tr>'
                     '<td style="border:1px solid #000;background:#ffffff;"></td>'
-                    '<td colspan="%d" style="padding:6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;">%s</td>'
+                    '<td colspan="%d" style="padding:6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;width:93%% !important;">%s</td>'
                     '</tr>'
                 ) % (colspan_val, sub_table_styled)
 
@@ -1455,16 +1469,13 @@ class SaleQuotePreviewWizard(models.TransientModel):
                 p0 = sub_cells[0].paragraphs[0]
                 p0.text = ''
 
-                # Cols 1 to ncols - 1: horizontally merged
-                for col_idx in range(1, ncols):
-                    c_cell = sub_cells[col_idx]
-                    format_cell(c_cell, col_dxa[col_idx], col_widths[col_idx], top=30, bottom=30, left=40, right=40, nowrap=False)
-                    tcPr = c_cell._tc.get_or_add_tcPr()
-                    for existing_hm in tcPr.findall(_qnm('w:hMerge')):
-                        tcPr.remove(existing_hm)
-                    hMerge = _OEM('w:hMerge')
-                    hMerge.set(_qnm('w:val'), 'restart' if col_idx == 1 else 'continue')
-                    tcPr.append(hMerge)
+                # Merge cells 1 to ncols - 1 natively so gridSpan covers all remaining columns
+                merged_cell = sub_cells[1]
+                for ci in range(2, ncols):
+                    merged_cell = merged_cell.merge(sub_cells[ci])
+
+                avail_dxa = sum(col_dxa[1:])
+                format_cell(merged_cell, avail_dxa, _Inches(avail_dxa / 1440.0), top=30, bottom=30, left=40, right=40, nowrap=False)
 
                 try:
                     from bs4 import BeautifulSoup
@@ -1475,10 +1486,29 @@ class SaleQuotePreviewWizard(models.TransientModel):
                         if tr_tags:
                             n_cols = max(len(tr.find_all(['td', 'th'])) for tr in tr_tags)
                             if n_cols > 0:
-                                nest_t = sub_cells[1].add_table(rows=len(tr_tags), cols=n_cols)
+                                nest_t = merged_cell.add_table(rows=len(tr_tags), cols=n_cols)
                                 nest_t.style = 'Table Grid'
-                                avail_dxa = sum(col_dxa[1:])
+                                nest_t.autofit = False
+
+                                # Force nested table width to 100% of available merged cell width
+                                tblPr = nest_t._tbl.tblPr
+                                for existing_w in tblPr.findall(_qnm('w:tblW')):
+                                    tblPr.remove(existing_w)
+                                tblW = _OEM('w:tblW')
+                                tblW.set(_qnm('w:w'), str(avail_dxa))
+                                tblW.set(_qnm('w:type'), 'dxa')
+                                tblPr.append(tblW)
+
+                                # Explicitly define column widths in tblGrid
                                 nest_col_dxa = avail_dxa // n_cols
+                                tblGrid = nest_t._tbl.tblGrid
+                                for existing_gc in tblGrid.findall(_qnm('w:gridCol')):
+                                    tblGrid.remove(existing_gc)
+                                for _ in range(n_cols):
+                                    gc = _OEM('w:gridCol')
+                                    gc.set(_qnm('w:w'), str(nest_col_dxa))
+                                    tblGrid.append(gc)
+
                                 for r_i, tr_el in enumerate(tr_tags):
                                     cell_els = tr_el.find_all(['td', 'th'])
                                     for c_i, c_el in enumerate(cell_els):

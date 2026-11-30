@@ -344,11 +344,26 @@ if (solField && solField.component) {
 
                         input.parentNode.insertBefore(ta, input.nextSibling);
                     }
-                    if (document.activeElement !== ta && ta.value !== val) {
-                        ta.value = val;
+                    let tblView = cell.querySelector("div.crm-section-table-view");
+                    if (val && val.includes("<table") && val.includes("</table>")) {
+                        ta.style.setProperty("display", "none", "important");
+                        if (!tblView) {
+                            tblView = document.createElement("div");
+                            tblView.className = "crm-section-table-view w-100";
+                            cell.appendChild(tblView);
+                        }
+                        if (tblView.innerHTML !== val) {
+                            tblView.innerHTML = val;
+                        }
+                    } else {
+                        ta.style.display = "";
+                        if (tblView) tblView.remove();
+                        if (document.activeElement !== ta && ta.value !== val) {
+                            ta.value = val;
+                        }
+                        ta.rows = Math.max(1, (ta.value || "").split("\n").length);
+                        ta.style.height = "";
                     }
-                    ta.rows = Math.max(1, (ta.value || "").split("\n").length);
-                    ta.style.height = "";
                 } else {
                     // Read-only display: preserve \n line breaks or HTML table
                     const span = cell.querySelector("span") || cell;
