@@ -86,6 +86,12 @@
                             <span>Email Templates</span>
                         </a>
                     </li>
+                    <li class="crm-nav-item" t-if="state.isAdmin">
+                        <a class="crm-nav-link" href="javascript:void(0)" t-on-click="openEmailLogs">
+                            <i class="fa fa-paper-plane-o"></i>
+                            <span>Email Queue / Logs</span>
+                        </a>
+                    </li>
                     <li class="crm-nav-item" t-if="state.isAdmin or state.canViewProduct">
                         <a class="crm-nav-link" href="/web#action=product.product_template_action" t-on-click="openProductMaster">
                             <i class="fa fa-tags"></i>

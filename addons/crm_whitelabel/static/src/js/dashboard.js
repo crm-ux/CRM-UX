@@ -979,6 +979,15 @@ class CrmDashboard extends Component {
             context: { create: false, delete: false },
         });
     }
+    openEmailLogs(ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        this.go({
+            type: "ir.actions.act_window",
+            name: "Email Queue & Logs",
+            res_model: "mail.mail",
+            views: [[false, "list"], [false, "form"]],
+        });
+    }
     openContacts() {
         if (!this.state.isAdmin && !this.state.canViewCustomer) {
             this.showAccessDenied("Customer Records");
