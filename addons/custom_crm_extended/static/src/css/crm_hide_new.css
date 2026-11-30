@@ -4681,25 +4681,26 @@ table[data-model="auth.email.template"] th:last-child {
     text-overflow: clip !important;
 }
 
-/* Auth Email Template Form View - Replace default purple hover line with custom blue bottom line only */
+/* Auth Email Template Form View - Replace default purple hover line with standard Odoo blue underline strictly on field value */
 .o_form_view:has([name="preview_html"]) {
     --o-color-primary: #0b3d91 !important;
+    --primary: #0b3d91 !important;
 }
 
+/* Labels must NEVER have any border or underline */
+.o_form_view:has([name="preview_html"]) .o_wrap_label,
+.o_form_view:has([name="preview_html"]) .o_form_label,
+.o_form_view:has([name="preview_html"]) label {
+    border: none !important;
+    border-bottom: none !important;
+    text-decoration: none !important;
+}
+
+/* Only the actual input / value field gets the clean single underline on hover/focus */
+.o_form_view:has([name="preview_html"]) .o_wrap_input:hover,
 .o_form_view:has([name="preview_html"]) .o_field_widget:not(.o_readonly_modifier):hover,
-.o_form_view:has([name="preview_html"]) .o_cell:hover {
-    border-top: none !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-bottom: 1px solid #0b3d91 !important;
-    box-shadow: none !important;
-}
-
-.o_form_view:has([name="preview_html"]) .o_input:focus,
-.o_form_view:has([name="preview_html"]) .o_input:hover {
-    border-top: none !important;
-    border-left: none !important;
-    border-right: none !important;
+.o_form_view:has([name="preview_html"]) .o_input:focus {
+    border: none !important;
     border-bottom: 1px solid #0b3d91 !important;
     box-shadow: none !important;
     outline: none !important;
@@ -4710,15 +4711,7 @@ table[data-model="auth.email.template"] th:last-child {
     border-color: #0b3d91 !important;
 }
 
-.o_form_view:has([name="preview_html"]) .o_field_widget:hover::after,
-.o_form_view:has([name="preview_html"]) .o_cell:hover::after,
-.o_form_view:has([name="preview_html"]) div[name]:hover::after {
-    border-top: none !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-bottom: 1px solid #0b3d91 !important;
-    background-color: transparent !important;
-}
+
 
 
 
