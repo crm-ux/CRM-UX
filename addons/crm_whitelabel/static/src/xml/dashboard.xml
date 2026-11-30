@@ -80,6 +80,12 @@
                             <span>Terms &amp; Conditions</span>
                         </a>
                     </li>
+                    <li class="crm-nav-item" t-if="state.isAdmin">
+                        <a class="crm-nav-link" href="/web#action=custom_crm_extended.action_auth_email_template" t-on-click="openEmailTemplates">
+                            <i class="fa fa-envelope-open-o"></i>
+                            <span>Email Templates</span>
+                        </a>
+                    </li>
                     <li class="crm-nav-item" t-if="state.isAdmin or state.canViewProduct">
                         <a class="crm-nav-link" href="/web#action=product.product_template_action" t-on-click="openProductMaster">
                             <i class="fa fa-tags"></i>

@@ -965,6 +965,20 @@ class CrmDashboard extends Component {
 
     openAmcSeries() { this.go({ type: "ir.actions.act_window", name: "AMC Numbering Series", res_model: "ir.sequence", views: [[false, "list"], [false, "form"]], domain: [["code", "=", "amc.contract"]], context: { default_code: "amc.contract", default_name: "AMC Series", default_company_id: false } }); }
     openTerms() { this.actionService.doAction({ type: 'ir.actions.act_window', name: 'Terms & Conditions', res_model: 'sale.terms.condition', view_mode: 'list,form', views: [[false, 'list'], [false, 'form']] }); }
+    openEmailTemplates(ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        if (!this.state.isAdmin) {
+            this.showAccessDenied("Email Templates");
+            return;
+        }
+        this.go({
+            type: "ir.actions.act_window",
+            name: "Email Templates",
+            res_model: "auth.email.template",
+            views: [[false, "list"], [false, "form"]],
+            context: { create: false, delete: false },
+        });
+    }
     openContacts() {
         if (!this.state.isAdmin && !this.state.canViewCustomer) {
             this.showAccessDenied("Customer Records");
