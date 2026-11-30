@@ -981,12 +981,7 @@ class CrmDashboard extends Component {
     }
     openEmailLogs(ev) {
         if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-        this.go({
-            type: "ir.actions.act_window",
-            name: "Email Queue & Logs",
-            res_model: "mail.mail",
-            views: [[false, "list"], [false, "form"]],
-        });
+        this.actionService.doAction("mail.action_view_mail_mail");
     }
     openContacts() {
         if (!this.state.isAdmin && !this.state.canViewCustomer) {
