@@ -4687,29 +4687,35 @@ table[data-model="auth.email.template"] th:last-child {
     --primary: #0b3d91 !important;
 }
 
-/* Labels must NEVER have any border or underline */
+/* 1. Kill any border on cell, wrap_label, wrap_input and field widget container */
+.o_form_view:has([name="preview_html"]) .o_cell,
 .o_form_view:has([name="preview_html"]) .o_wrap_label,
-.o_form_view:has([name="preview_html"]) .o_form_label,
+.o_form_view:has([name="preview_html"]) .o_wrap_input,
+.o_form_view:has([name="preview_html"]) .o_field_widget,
 .o_form_view:has([name="preview_html"]) label {
     border: none !important;
-    border-bottom: none !important;
-    text-decoration: none !important;
-}
-
-/* Only the actual input / value field gets the clean single underline on hover/focus */
-.o_form_view:has([name="preview_html"]) .o_wrap_input:hover,
-.o_form_view:has([name="preview_html"]) .o_field_widget:not(.o_readonly_modifier):hover,
-.o_form_view:has([name="preview_html"]) .o_input:focus {
-    border: none !important;
-    border-bottom: 1px solid #0b3d91 !important;
     box-shadow: none !important;
     outline: none !important;
+}
+
+/* 2. ONLY the inner input gets a single clean 1px bottom border on hover/focus */
+.o_form_view:has([name="preview_html"]) .o_input {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.o_form_view:has([name="preview_html"]) .o_input:hover,
+.o_form_view:has([name="preview_html"]) .o_input:focus,
+.o_form_view:has([name="preview_html"]) .o_field_widget:hover .o_input {
+    border-bottom: 1.5px solid #0b3d91 !important;
 }
 
 .o_form_view:has([name="preview_html"]) .form-check-input:checked {
     background-color: #0b3d91 !important;
     border-color: #0b3d91 !important;
 }
+
 
 
 
