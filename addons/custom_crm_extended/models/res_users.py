@@ -946,6 +946,7 @@ class ResUsers(models.Model):
         tmpl = self.env['auth.email.template'].sudo().search([('template_key', '=', 'employee_invitation')], limit=1)
         base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
         mail_server = self.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
+        last_recipient = False
 
         for user in self:
             recipient_email = user.email or user.partner_id.email or (user.login if '@' in (user.login or '') else False)
@@ -960,6 +961,7 @@ class ResUsers(models.Model):
                         'sticky': False,
                     }
                 }
+            last_recipient = recipient_email
             try:
                 # 1. Generate standard signup token & URL on partner
                 user.partner_id.signup_prepare()
@@ -1018,7 +1020,7 @@ class ResUsers(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': 'Invitation Sent',
-                'message': f'Invitation email sent successfully to {recipient_email}!',
+                'message': f'Invitation email sent successfully to {last_recipient or "the user"}!',
                 'type': 'success',
                 'sticky': False,
                 'next': {
