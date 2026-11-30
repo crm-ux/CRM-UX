@@ -353,6 +353,13 @@ try:
                             target_user = partner.user_ids[0].sudo()
                             target_user.write({'invitation_state': 'confirmed'})
                             
+                            # Officially create the linked hr.employee profile NOW upon invitation acceptance & password setup
+                            try:
+                                target_user.action_create_employee_for_user()
+                            except Exception as emp_err:
+                                import logging
+                                logging.getLogger(__name__).warning("Failed to create employee for confirmed user %s: %s", target_user.id, emp_err)
+                            
                             # Send Template 3 (Password Changed / Account Confirmed) if enabled
                             tmpl3 = request.env['auth.email.template'].sudo().search([('template_key', '=', 'password_changed')], limit=1)
                             if tmpl3 and tmpl3.send_confirmation and target_user.email:

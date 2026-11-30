@@ -1024,6 +1024,37 @@ class ResUsers(models.Model):
             }
         }
 
+    def action_create_employee_for_user(self):
+        """Create official hr.employee profile ONLY when user accepts invitation & confirms account."""
+        for user in self:
+            if user.share or not user.id:
+                continue
+            existing = self.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            if existing:
+                continue
+
+            emp_name = (user.partner_id.name or user.name or '').strip()
+            if not emp_name:
+                continue
+
+            emp_vals = {
+                'name': emp_name,
+                'user_id': user.id,
+                'work_email': user.email or user.login,
+                'company_id': user.company_id.id if user.company_id else False,
+                'department_id': user.crm_department_id.id if user.crm_department_id else False,
+                'job_id': user.crm_job_id.id if user.crm_job_id else False,
+                'expense_manager_id': user.crm_expense_manager_id.id if user.crm_expense_manager_id else False,
+                'category_ids': [(6, 0, user.crm_employee_tag_ids.ids)] if user.crm_employee_tag_ids else [(5, 0, 0)],
+            }
+            if user.crm_manager_id:
+                mgr = self.env['hr.employee'].sudo().search([('user_id', '=', user.crm_manager_id.id)], limit=1)
+                emp_vals['parent_id'] = mgr.id if mgr else False
+
+            new_emp = self.env['hr.employee'].with_context(skip_sync=True).sudo().create(emp_vals)
+            user.write({'employee_id': new_emp.id})
+            return new_emp
+
     def action_reject_invitation(self):
         """Mark user invitation as rejected."""
         for user in self:
