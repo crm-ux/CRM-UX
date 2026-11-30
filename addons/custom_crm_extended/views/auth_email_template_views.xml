@@ -40,23 +40,26 @@
                     <!-- CARD 1: Basic Email & Branding Configuration -->
                     <div class="p-3 mb-4 rounded-3 bg-light border" style="border-left: 4px solid #1a3d6e !important;">
                         <h5 class="fw-bold text-dark mb-3" style="font-size: 14px;">
-                            <i class="fa fa-envelope-o me-2" style="color: #1a3d6e;"/> Email Subject &amp; Branding
+                            <i class="fa fa-envelope-o me-2" style="color: #1a3d6e;"/> Email Subject &amp; Company Branding
                         </h5>
-                        <group>
-                            <group>
-                                <field name="subject" placeholder="Enter subject seen by recipient..."/>
-                                <field name="company_name" placeholder="Leave empty for default company name..."/>
-                                <field name="use_custom_logo" widget="boolean_toggle"/>
-                            </group>
-                            <group>
+                        <div class="row align-items-center">
+                            <!-- Left: Form inputs for Subject & Company Brand Name -->
+                            <div class="col-md-8">
+                                <group>
+                                    <field name="subject" placeholder="Enter subject seen by recipient..."/>
+                                    <field name="company_name" placeholder="Enter company name (e.g. Ultrawin Technologies)..."/>
+                                </group>
+                            </div>
+                            <!-- Right: Company Logo Box (Always visible and clickable to change/upload) -->
+                            <div class="col-md-4 text-center border-start ps-3">
+                                <label for="custom_logo" string="Company Logo / Header Image" class="fw-bold mb-2 d-block text-dark"/>
                                 <field name="custom_logo" widget="image" class="oe_avatar"
-                                       invisible="not use_custom_logo"
-                                       options="{'preview_image': 'custom_logo', 'size': [140, 70]}"/>
-                                <div invisible="use_custom_logo" class="text-muted small">
-                                    <i class="fa fa-info-circle me-1"/> Showing default company logo from Company Master. Enable custom header to override.
+                                       options="{'preview_image': 'company_logo', 'size': [180, 80]}"/>
+                                <div class="text-muted small mt-1">
+                                    <i class="fa fa-camera me-1"/> Click above image to change or upload new logo.
                                 </div>
-                            </group>
-                        </group>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- CARD 2: Form Content Configuration -->

@@ -23,7 +23,11 @@ class AuthEmailTemplate(models.Model):
                                help='Defaults to current company name. Can be changed if client wants a custom brand name.')
     use_custom_logo = fields.Boolean(string='Use Custom Header Image', default=False)
     custom_logo = fields.Binary(string='Custom Header Image')
-    company_logo = fields.Binary(string='Company Logo', compute='_compute_company_logo')
+    company_logo = fields.Binary(string='Active Company Logo', compute='_compute_company_logo')
+
+    def _compute_company_logo(self):
+        for rec in self:
+            rec.company_logo = rec.custom_logo or (self.env.company.logo if self.env.company else False)
 
     # Content Fields
     heading = fields.Char(string='Email Heading / Title', required=True)
@@ -42,15 +46,6 @@ class AuthEmailTemplate(models.Model):
 
     # Live Preview HTML
     preview_html = fields.Html(string='Live Email Preview', compute='_compute_preview_html')
-
-    @api.depends('use_custom_logo', 'custom_logo')
-    def _compute_company_logo(self):
-        for rec in self:
-            if rec.use_custom_logo and rec.custom_logo:
-                rec.company_logo = rec.custom_logo
-            else:
-                company = self.env.company
-                rec.company_logo = company.logo if company else False
 
     @api.depends('name', 'subject', 'company_name', 'heading', 'body_text', 'show_user_id', 'user_id_label',
                  'button_label', 'button_color', 'footer_text', 'use_custom_logo', 'custom_logo')
