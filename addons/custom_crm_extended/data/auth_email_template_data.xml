@@ -49,19 +49,4 @@
         <field name="send_confirmation">False</field>
     </record>
 
-    <!-- 4. Dummy Test Template (Can be deleted when you say) -->
-    <record id="auth_email_template_dummy_test" model="auth.email.template">
-        <field name="name">Dummy Test Template (Temporary)</field>
-        <field name="template_key">employee_invitation</field>
-        <field name="sequence">4</field>
-        <field name="subject">Test Template Verification</field>
-        <field name="heading">Testing Image &amp; Name Fetch</field>
-        <field name="body_text">This is a temporary test record to verify logo and branding display.</field>
-        <field name="show_user_id">True</field>
-        <field name="user_id_label">User ID / Login</field>
-        <field name="button_label">Test Button</field>
-        <field name="button_color">#0b3d91</field>
-        <field name="footer_text">Temporary test template.</field>
-    </record>
-
 </odoo>

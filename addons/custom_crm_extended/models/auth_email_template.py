@@ -31,6 +31,10 @@ class AuthEmailTemplate(models.Model):
 
     @api.model
     def default_get(self, fields_list):
+        # Auto-clean dummy test template if still exists
+        dummy = self.search([('name', '=', 'Dummy Test Template (Temporary)')])
+        if dummy:
+            dummy.unlink()
         res = super().default_get(fields_list)
         comp = self.env.company
         if comp:
@@ -159,15 +163,4 @@ class AuthEmailTemplate(models.Model):
             </div>
             '''
             rec.preview_html = html
-
-    @api.model
-    def default_get(self, fields_list):
-        res = super().default_get(fields_list)
-        company = self.env.company
-        if company:
-            if 'company_name' in fields_list and not res.get('company_name'):
-                res['company_name'] = company.name or ''
-            if 'custom_logo' in fields_list and not res.get('custom_logo') and company.logo:
-                res['custom_logo'] = company.logo
-        return res
 
