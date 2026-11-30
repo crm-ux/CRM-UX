@@ -39,13 +39,17 @@ class AuthEmailTemplate(models.Model):
         return res
 
     def read(self, fields=None, load='_classic_read'):
-        """Ensure form view read delivers company name even if database column was empty."""
+        """Ensure form view read delivers company name and logo even if database column was empty."""
         res = super().read(fields=fields, load=load)
         comp = self.env.company
         if comp:
             for r in res:
                 if 'company_name' in r and not r.get('company_name'):
                     r['company_name'] = comp.name or ''
+                if 'display_logo' in r and not r.get('display_logo') and comp.logo:
+                    r['display_logo'] = comp.logo
+                if 'custom_logo' in r and not r.get('custom_logo') and comp.logo:
+                    r['custom_logo'] = comp.logo
         return res
 
     # Content Fields
