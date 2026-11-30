@@ -43,9 +43,9 @@
                         invisible="is_left_employee or invitation_state != 'pending'"/>
             </xpath>
 
-            <!-- Show the 🔑 Key / Login field only AFTER saving (new form only needs Name and Email) -->
+            <!-- Remove the invisible attribute from login and make sure both email and login are editable and visible -->
             <xpath expr="//field[@name='login']" position="attributes">
-                <attribute name="invisible">not id</attribute>
+                <attribute name="invisible">0</attribute>
             </xpath>
 
 
