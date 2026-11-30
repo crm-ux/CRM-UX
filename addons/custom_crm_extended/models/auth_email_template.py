@@ -19,6 +19,8 @@ class AuthEmailTemplate(models.Model):
     subject = fields.Char(string='Email Subject', required=True)
     
     # Header Branding & Logo
+    company_name = fields.Char(string='Company Brand Name',
+                               help='Defaults to current company name. Can be changed if client wants a custom brand name.')
     use_custom_logo = fields.Boolean(string='Use Custom Header Image', default=False)
     custom_logo = fields.Binary(string='Custom Header Image')
     company_logo = fields.Binary(string='Company Logo', compute='_compute_company_logo')
@@ -50,23 +52,25 @@ class AuthEmailTemplate(models.Model):
                 company = self.env.company
                 rec.company_logo = company.logo if company else False
 
-    @api.depends('name', 'subject', 'heading', 'body_text', 'show_user_id', 'user_id_label',
+    @api.depends('name', 'subject', 'company_name', 'heading', 'body_text', 'show_user_id', 'user_id_label',
                  'button_label', 'button_color', 'footer_text', 'use_custom_logo', 'custom_logo')
     def _compute_preview_html(self):
         base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
         company = self.env.company
-        company_name = company.name if company else 'UltraWin CRM'
+        default_company_name = company.name if company else 'UltraWin Technologies'
 
         for rec in self:
-            # Header image / Logo HTML
+            active_comp_name = rec.company_name or default_company_name
+
+            # Header image / Logo HTML - always show the company logo or custom uploaded image
             if rec.use_custom_logo and rec.custom_logo:
                 img_src = f"/web/image?model=auth.email.template&id={rec.id}&field=custom_logo"
-                logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 200px; object-fit: contain; display: inline-block;" alt="{company_name}"/>'
+                logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{active_comp_name}"/>'
             elif company and company.logo:
                 img_src = f"/web/image?model=res.company&id={company.id}&field=logo"
-                logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 200px; object-fit: contain; display: inline-block;" alt="{company_name}"/>'
+                logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{active_comp_name}"/>'
             else:
-                logo_html = f'<div style="width: 50px; height: 50px; background: {rec.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; line-height: 50px; margin: 0 auto;">{company_name[:1]}</div>'
+                logo_html = f'<div style="width: 50px; height: 50px; background: {rec.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; line-height: 50px; margin: 0 auto;">{active_comp_name[:1]}</div>'
 
             # User ID / Login row
             user_id_row = ''
@@ -75,7 +79,7 @@ class AuthEmailTemplate(models.Model):
                 user_id_row = f'''
                 <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 12px 18px; margin: 18px 0; text-align: left;">
                     <span style="color: #64748B; font-size: 12px; display: block; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">{label}</span>
-                    <strong style="color: #0F172A; font-size: 15px; font-family: monospace;">ketan (or ketan@gmail.com)</strong>
+                    <strong style="color: #0F172A; font-size: 15px; font-family: monospace;">[Employee User ID]</strong>
                 </div>
                 '''
 
@@ -99,10 +103,10 @@ class AuthEmailTemplate(models.Model):
             <div style="background-color: #F1F5F9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
                 <div style="max-width: 540px; margin: 0 auto; background: #FFFFFF; border-radius: 10px; border: 1px solid #E2E8F0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); overflow: hidden;">
                     
-                    <!-- Header with Company Logo -->
+                    <!-- Header with Company Logo & Name -->
                     <div style="background: #FFFFFF; padding: 25px 30px 15px 30px; text-align: center; border-bottom: 2px solid #F1F5F9;">
                         {logo_html}
-                        <h3 style="color: #1E293B; margin: 12px 0 0 0; font-size: 18px; font-weight: 700;">{company_name}</h3>
+                        <h3 style="color: #1E293B; margin: 10px 0 0 0; font-size: 18px; font-weight: 700;">{active_comp_name}</h3>
                     </div>
 
                     <!-- Email Body Content -->
@@ -111,7 +115,7 @@ class AuthEmailTemplate(models.Model):
                             {rec.heading or ''}
                         </h2>
 
-                        <p style="color: #334155; font-size: 14px; margin: 0 0 14px 0;">Hello <strong>Himanshu Patel</strong>,</p>
+                        <p style="color: #334155; font-size: 14px; margin: 0 0 14px 0;">Hello <strong>[Employee Name]</strong>,</p>
 
                         <div style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;">
                             {raw_body}
@@ -129,7 +133,7 @@ class AuthEmailTemplate(models.Model):
                     <!-- Footer Copyright -->
                     <div style="background: #F8FAFC; padding: 14px 20px; text-align: center; border-top: 1px solid #E2E8F0;">
                         <p style="color: #94A3B8; font-size: 11px; margin: 0;">
-                            &copy; {company_name}. All rights reserved.
+                            &copy; {active_comp_name}. All rights reserved.
                         </p>
                     </div>
 
@@ -137,3 +141,4 @@ class AuthEmailTemplate(models.Model):
             </div>
             '''
             rec.preview_html = html
+
