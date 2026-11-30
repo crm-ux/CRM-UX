@@ -21,16 +21,13 @@ class AuthEmailTemplate(models.Model):
     # Header Branding & Logo
     company_name = fields.Char(string='Company Brand Name')
     custom_logo = fields.Binary(string='Company Logo / Header Image', attachment=True)
-    active_company_name = fields.Char(string='Active Company Name', compute='_compute_active_branding')
-    active_company_logo = fields.Binary(string='Active Company Logo', compute='_compute_active_branding')
+    display_logo = fields.Binary(string='Display Logo', compute='_compute_display_logo')
 
-    def _compute_active_branding(self):
+    def _compute_display_logo(self):
         comp = self.env.company
-        c_name = comp.name if comp and comp.name else ''
         c_logo = comp.logo if comp and comp.logo else False
         for rec in self:
-            rec.active_company_name = rec.company_name or c_name
-            rec.active_company_logo = rec.custom_logo or c_logo
+            rec.display_logo = rec.custom_logo or c_logo
 
     @api.model
     def default_get(self, fields_list):
@@ -39,38 +36,16 @@ class AuthEmailTemplate(models.Model):
         if comp:
             if 'company_name' in fields_list and not res.get('company_name'):
                 res['company_name'] = comp.name or ''
-            if 'custom_logo' in fields_list and not res.get('custom_logo') and comp.logo:
-                res['custom_logo'] = comp.logo
         return res
 
-    @api.model
-    def search_read(self, domain=None, fields=None, offset=0, limit=None, order=None):
-        """Auto-populate company_name and custom_logo on read if they were created empty."""
-        records = super().search_read(domain=domain, fields=fields, offset=offset, limit=limit, order=order)
-        comp = self.env.company
-        if comp:
-            for r in records:
-                if 'company_name' in r and not r.get('company_name'):
-                    r['company_name'] = comp.name or ''
-                if 'custom_logo' in r and not r.get('custom_logo') and comp.logo:
-                    r['custom_logo'] = comp.logo
-        return records
-
     def read(self, fields=None, load='_classic_read'):
-        """Ensure form view read delivers company name and logo even if database column was empty."""
-        # Auto-write logo to DB if empty so Odoo's /web/image HTTP controller finds binary data
-        comp = self.env.company
-        if comp and comp.logo:
-            for rec in self:
-                if not rec.custom_logo:
-                    rec.sudo().write({'custom_logo': comp.logo})
+        """Ensure form view read delivers company name even if database column was empty."""
         res = super().read(fields=fields, load=load)
+        comp = self.env.company
         if comp:
             for r in res:
                 if 'company_name' in r and not r.get('company_name'):
                     r['company_name'] = comp.name or ''
-                if 'custom_logo' in r and not r.get('custom_logo') and comp.logo:
-                    r['custom_logo'] = comp.logo
         return res
 
     # Content Fields
