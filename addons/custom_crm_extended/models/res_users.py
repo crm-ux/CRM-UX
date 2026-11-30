@@ -1034,19 +1034,18 @@ class ResUsers(models.Model):
                     }
                 }
 
-        # If sent successfully, show friendly green toast and seamlessly refresh form buttons/ribbons
+        # If sent successfully, show friendly green toast and cleanly reload record
         return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'res.users',
-            'res_id': self.id,
-            'view_mode': 'form',
-            'views': [(False, 'form')],
-            'target': 'current',
-            'context': {
-                'notification': {
-                    'title': 'Invitation Sent',
-                    'message': f'Invitation email sent successfully to {recipient_email}!',
-                    'type': 'success',
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Invitation Sent',
+                'message': f'Invitation email sent successfully to {recipient_email}!',
+                'type': 'success',
+                'sticky': False,
+                'next': {
+                    'type': 'ir.actions.client',
+                    'tag': 'reload',
                 }
             }
         }
@@ -1083,21 +1082,20 @@ class ResUsers(models.Model):
             return new_emp
 
     def action_reject_invitation(self):
-        """Mark user invitation as rejected and seamlessly refresh form buttons/ribbons without full reload."""
+        """Mark user invitation as rejected and cleanly reload record."""
         for user in self:
             user.write({'invitation_state': 'rejected'})
         return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'res.users',
-            'res_id': self.id,
-            'view_mode': 'form',
-            'views': [(False, 'form')],
-            'target': 'current',
-            'context': {
-                'notification': {
-                    'title': 'Invitation Rejected',
-                    'message': 'The invitation has been marked as Rejected.',
-                    'type': 'warning',
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Invitation Rejected',
+                'message': 'The invitation has been marked as Rejected.',
+                'type': 'warning',
+                'sticky': False,
+                'next': {
+                    'type': 'ir.actions.client',
+                    'tag': 'reload',
                 }
             }
         }
