@@ -58,8 +58,13 @@ class AuthEmailTemplate(models.Model):
 
     def read(self, fields=None, load='_classic_read'):
         """Ensure form view read delivers company name and logo even if database column was empty."""
-        res = super().read(fields=fields, load=load)
+        # Auto-write logo to DB if empty so Odoo's /web/image HTTP controller finds binary data
         comp = self.env.company
+        if comp and comp.logo:
+            for rec in self:
+                if not rec.custom_logo:
+                    rec.sudo().write({'custom_logo': comp.logo})
+        res = super().read(fields=fields, load=load)
         if comp:
             for r in res:
                 if 'company_name' in r and not r.get('company_name'):
