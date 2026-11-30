@@ -1173,6 +1173,15 @@ td[name="x_product_image"] img {
     margin: 4px 0 !important;
     background: #ffffff !important;
     table-layout: auto !important;
+    white-space: normal !important;
+    word-break: normal !important;
+}
+
+.o_field_html[name="description"] table *,
+.crm-section-table-view table *,
+.o_is_line_section table * {
+    white-space: normal !important;
+    word-break: normal !important;
 }
 
 .o_field_html[name="description"] table p,
@@ -1180,7 +1189,7 @@ td[name="x_product_image"] img {
 .o_is_line_section table p {
     margin: 0 !important;
     padding: 0 !important;
-    line-height: 1.3 !important;
+    line-height: 1.25 !important;
 }
 
 .o_field_html[name="description"] table tr,
@@ -1197,25 +1206,37 @@ td[name="x_product_image"] img {
 .o_is_line_section table td,
 .o_is_line_section table th {
     border: 1px solid #cbd5e1 !important;
-    padding: 4px 10px !important;
+    padding: 3px 8px !important;
     min-width: 60px !important;
     color: #1e293b !important;
     font-size: 13px !important;
-    line-height: 1.3 !important;
+    line-height: 1.25 !important;
     height: auto !important;
     min-height: 0 !important;
     vertical-align: middle !important;
 }
 
-/* First column hugs content tightly with subtle light background, remaining columns absorb space */
+/* First column comfortable width so words never break, subtle light background */
 .crm-section-table-view table td:first-child,
 .crm-section-table-view table th:first-child,
 .o_is_line_section table td:first-child,
 .o_is_line_section table th:first-child {
-    width: 1% !important;
-    white-space: nowrap !important;
+    width: 25% !important;
+    min-width: 180px !important;
+    max-width: 320px !important;
+    white-space: normal !important;
+    word-break: normal !important;
     font-weight: 600 !important;
     background-color: #f8fafc !important;
+}
+
+.crm-section-table-view table td:nth-child(2),
+.crm-section-table-view table th:nth-child(2),
+.o_is_line_section table td:nth-child(2),
+.o_is_line_section table th:nth-child(2) {
+    width: 75% !important;
+    white-space: normal !important;
+    word-break: normal !important;
 }
 
 /* Order Lines drag-handle Lock/Unlock toggle */

@@ -352,8 +352,9 @@ if (solField && solField.component) {
                             tblView.className = "crm-section-table-view w-100";
                             cell.appendChild(tblView);
                         }
-                        if (tblView.innerHTML !== val) {
-                            tblView.innerHTML = val;
+                        const cleanVal = val.replace(/>\s+</g, "><").replace(/[\r\n]+/g, "");
+                        if (tblView.innerHTML !== cleanVal) {
+                            tblView.innerHTML = cleanVal;
                         }
                     } else {
                         ta.style.display = "";
@@ -369,8 +370,9 @@ if (solField && solField.component) {
                     const span = cell.querySelector("span") || cell;
                     if (val && val.includes("<table") && val.includes("</table>")) {
                         span.style.setProperty("white-space", "normal", "important");
-                        if (span.innerHTML !== val) {
-                            span.innerHTML = val;
+                        const cleanVal = val.replace(/>\s+</g, "><").replace(/[\r\n]+/g, "");
+                        if (span.innerHTML !== cleanVal) {
+                            span.innerHTML = cleanVal;
                         }
                     } else {
                         span.style.setProperty("white-space", "pre-wrap", "important");

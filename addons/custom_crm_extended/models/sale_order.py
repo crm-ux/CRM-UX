@@ -1253,13 +1253,15 @@ class SaleOrderAutoSection(models.Model):
         lines = [ln.rstrip() for ln in text.splitlines() if ln.strip()]
         result_text = '\n'.join(lines).strip()
 
-        # Reinsert preserved tables
+        # Reinsert preserved tables (cleaned of inner newlines so pre-wrap doesn't add blank lines)
         for idx, tbl in enumerate(tables):
+            tbl_clean = re.sub(r'>\s+<', '><', tbl.strip())
+            tbl_clean = re.sub(r'[\r\n]+', '', tbl_clean)
             placeholder = f'__TABLE_PLACEHOLDER_{idx}__'
             if placeholder in result_text:
-                result_text = result_text.replace(placeholder, f'\n{tbl}\n')
+                result_text = result_text.replace(placeholder, f'\n{tbl_clean}\n')
             else:
-                result_text = (result_text + f'\n{tbl}').strip() if result_text else tbl
+                result_text = (result_text + f'\n{tbl_clean}').strip() if result_text else tbl_clean
 
         return result_text.strip()
 
