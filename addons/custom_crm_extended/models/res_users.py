@@ -1034,15 +1034,20 @@ class ResUsers(models.Model):
                     }
                 }
 
-        # If sent successfully, show friendly green toast without full page refresh
+        # If sent successfully, show friendly green toast and seamlessly refresh form buttons/ribbons
         return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': 'Invitation Sent',
-                'message': f'Invitation email sent successfully to {recipient_email}!',
-                'type': 'success',
-                'sticky': False,
+            'type': 'ir.actions.act_window',
+            'res_model': 'res.users',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'target': 'current',
+            'context': {
+                'notification': {
+                    'title': 'Invitation Sent',
+                    'message': f'Invitation email sent successfully to {recipient_email}!',
+                    'type': 'success',
+                }
             }
         }
 
@@ -1078,17 +1083,22 @@ class ResUsers(models.Model):
             return new_emp
 
     def action_reject_invitation(self):
-        """Mark user invitation as rejected without full page reload."""
+        """Mark user invitation as rejected and seamlessly refresh form buttons/ribbons without full reload."""
         for user in self:
             user.write({'invitation_state': 'rejected'})
         return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': 'Invitation Rejected',
-                'message': 'The invitation has been marked as Rejected.',
-                'type': 'warning',
-                'sticky': False,
+            'type': 'ir.actions.act_window',
+            'res_model': 'res.users',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'target': 'current',
+            'context': {
+                'notification': {
+                    'title': 'Invitation Rejected',
+                    'message': 'The invitation has been marked as Rejected.',
+                    'type': 'warning',
+                }
             }
         }
 
