@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- LIST VIEW: Strict - No Create, No Delete -->
+    <record id="view_auth_email_template_list" model="ir.ui.view">
+        <field name="name">auth.email.template.list</field>
+        <field name="model">auth.email.template</field>
+        <field name="arch" type="xml">
+            <list string="Email Templates" create="0" delete="0" import="0">
+                <field name="sequence" widget="handle"/>
+                <field name="name" string="Template Name" class="fw-bold text-dark"/>
+                <field name="subject" string="Email Subject"/>
+                <field name="heading" string="Email Heading"/>
+                <field name="button_label" string="Action Button"/>
+                <field name="show_user_id" string="Show User ID" widget="boolean_toggle"/>
+                <field name="write_date" string="Last Updated" widget="date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- FORM VIEW: Form fields on top, Live preview directly below -->
+    <record id="view_auth_email_template_form" model="ir.ui.view">
+        <field name="name">auth.email.template.form</field>
+        <field name="model">auth.email.template</field>
+        <field name="arch" type="xml">
+            <form string="Email Template" create="0" delete="0" duplicate="0">
+                <sheet>
+                    <!-- Form Title & Badge -->
+                    <div class="d-flex align-items-center justify-content-between pb-3 mb-3" style="border-bottom: 2px solid #e2e8f0;">
+                        <div>
+                            <span class="badge rounded-pill text-bg-primary px-3 py-2 text-uppercase mb-2" style="font-size: 11px; letter-spacing: 0.5px;">
+                                System Email Template
+                            </span>
+                            <h2 style="font-size: clamp(1.2rem, 1.6vw, 1.45rem); font-weight: 700; margin: 0; color: #0f172a;">
+                                <field name="name" readonly="1" class="oe_inline"/>
+                            </h2>
+                        </div>
+                    </div>
+
+                    <!-- CARD 1: Basic Email & Branding Configuration -->
+                    <div class="p-3 mb-4 rounded-3 bg-light border" style="border-left: 4px solid #1a3d6e !important;">
+                        <h5 class="fw-bold text-dark mb-3" style="font-size: 14px;">
+                            <i class="fa fa-envelope-o me-2" style="color: #1a3d6e;"/> Email Subject &amp; Branding
+                        </h5>
+                        <group>
+                            <group>
+                                <field name="subject" placeholder="Enter subject seen by recipient..."/>
+                                <field name="use_custom_logo" widget="boolean_toggle"/>
+                            </group>
+                            <group>
+                                <field name="custom_logo" widget="image" class="oe_avatar"
+                                       invisible="not use_custom_logo"
+                                       options="{'preview_image': 'custom_logo', 'size': [120, 60]}"/>
+                                <div invisible="use_custom_logo" class="text-muted small">
+                                    <i class="fa fa-info-circle me-1"/> Using Default Company Logo from Company Master.
+                                </div>
+                            </group>
+                        </group>
+                    </div>
+
+                    <!-- CARD 2: Form Content Configuration -->
+                    <div class="p-3 mb-4 rounded-3 bg-light border" style="border-left: 4px solid #0284c7 !important;">
+                        <h5 class="fw-bold text-dark mb-3" style="font-size: 14px;">
+                            <i class="fa fa-pencil-square-o me-2" style="color: #0284c7;"/> Email Content &amp; Button Settings
+                        </h5>
+                        <group>
+                            <group>
+                                <field name="heading" placeholder="e.g. Welcome to the Team! or Password Reset Request"/>
+                                <field name="body_text" widget="text" rows="4" placeholder="Enter message text..."/>
+                            </group>
+                            <group>
+                                <field name="show_user_id" widget="boolean_toggle"/>
+                                <field name="user_id_label" invisible="not show_user_id" placeholder="e.g. User ID / Login"/>
+                                <field name="button_label" placeholder="e.g. Activate Account &amp; Set Password"/>
+                                <field name="button_color" widget="color" placeholder="#1a3d6e"/>
+                                <field name="send_confirmation" widget="boolean_toggle" invisible="template_key != 'employee_invitation'"/>
+                            </group>
+                        </group>
+                        <group>
+                            <field name="footer_text" widget="text" rows="2" placeholder="e.g. Note: This link expires in 24 hours. Contact admin if you didn't request this."/>
+                        </group>
+                    </div>
+
+                    <!-- CARD 3: LIVE EMAIL PREVIEW (Rendered below without extra tabs) -->
+                    <div class="mt-4">
+                        <div class="d-flex align-items-center mb-2 pb-1 border-bottom">
+                            <i class="fa fa-eye me-2 text-primary" style="font-size: 16px;"/>
+                            <strong style="font-size: 15px; color: #0f172a;">Live Email Preview</strong>
+                            <span class="text-muted small ms-2">(Rendered in real-time as seen in inbox)</span>
+                        </div>
+                        <div class="p-2 bg-white rounded border shadow-sm">
+                            <field name="preview_html" widget="html" readonly="1" nolabel="1"/>
+                        </div>
+                    </div>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ACTION: Open Email Templates -->
+    <record id="action_auth_email_template" model="ir.actions.act_window">
+        <field name="name">Email Templates</field>
+        <field name="res_model">auth.email.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False, 'delete': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Manage your system authentication and invitation email templates.
+            </p>
+        </field>
+    </record>
+
+    <!-- MENU: Sidebar Menu under Settings / Administration -->
+    <menuitem id="menu_auth_email_template"
+              name="Email Templates"
+              action="action_auth_email_template"
+              parent="base.menu_administration"
+              groups="base.group_system"
+              sequence="45"/>
+
+</odoo>

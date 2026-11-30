@@ -21,4 +21,5 @@ from . import ir_mail_server
 from . import crm_personal_todo
 from . import global_audit_patch
 from . import crm_notification
+from . import auth_email_template
 

@@ -55,6 +55,8 @@
         'views/sale_order_duplicate_wizard_view.xml',
         'views/mail_activity_schedule_override_view.xml',
         'views/crm_notification_views.xml',
+        'data/auth_email_template_data.xml',
+        'views/auth_email_template_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
