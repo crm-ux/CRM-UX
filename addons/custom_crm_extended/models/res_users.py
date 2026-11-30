@@ -1012,8 +1012,7 @@ class ResUsers(models.Model):
                     }
                 }
 
-        # If sent successfully, show friendly green toast
-        rec_name = self.name or (self.email if len(self) == 1 else 'selected users')
+        # If sent successfully, show friendly green toast and reload view dynamically without manual refresh
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
@@ -1022,6 +1021,7 @@ class ResUsers(models.Model):
                 'message': f'Invitation email sent successfully to {recipient_email}!',
                 'type': 'success',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             }
         }
 
@@ -1057,7 +1057,7 @@ class ResUsers(models.Model):
             return new_emp
 
     def action_reject_invitation(self):
-        """Mark user invitation as rejected."""
+        """Mark user invitation as rejected and reload form live without browser refresh."""
         for user in self:
             user.write({'invitation_state': 'rejected'})
         return {
@@ -1068,6 +1068,7 @@ class ResUsers(models.Model):
                 'message': 'The invitation has been marked as Rejected.',
                 'type': 'warning',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             }
         }
 
