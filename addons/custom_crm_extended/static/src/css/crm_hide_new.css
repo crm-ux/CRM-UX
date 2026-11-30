@@ -4681,3 +4681,50 @@ table[data-model="auth.email.template"] th:last-child {
     text-overflow: clip !important;
 }
 
+/* Auth Email Template Form View - Replace default purple hover lines & focus with custom blue */
+.o_form_view:has([name="auth_email_template"]),
+.o_form_view:has([name="display_logo"]),
+.o_form_view:has([name="preview_html"]) {
+    --o-color-primary: #0b3d91 !important;
+}
+
+.o_form_view:has([name="display_logo"]) .o_field_widget:not(.o_readonly_modifier):hover,
+.o_form_view:has([name="display_logo"]) .o_cell:hover,
+.o_form_view:has([name="preview_html"]) .o_field_widget:not(.o_readonly_modifier):hover,
+.o_form_view:has([name="preview_html"]) .o_cell:hover {
+    border-color: #0b3d91 !important;
+}
+
+.o_form_view:has([name="display_logo"]) .o_input:focus,
+.o_form_view:has([name="display_logo"]) .o_input:hover,
+.o_form_view:has([name="preview_html"]) .o_input:focus,
+.o_form_view:has([name="preview_html"]) .o_input:hover {
+    border-color: #0b3d91 !important;
+    box-shadow: 0 0 0 1px #0b3d91 !important;
+}
+
+.o_form_view:has([name="display_logo"]) .form-check-input:checked,
+.o_form_view:has([name="preview_html"]) .form-check-input:checked {
+    background-color: #0b3d91 !important;
+    border-color: #0b3d91 !important;
+}
+
+.o_form_view:has([name="display_logo"]) .o_field_widget:hover::after,
+.o_form_view:has([name="preview_html"]) .o_field_widget:hover::after {
+    border-bottom-color: #0b3d91 !important;
+}
+
+/* Override standard Odoo form underline on hover */
+.o_form_renderer:has([name="preview_html"]) .o_field_widget:hover:not(.o_readonly_modifier) {
+    border-bottom: 1px solid #0b3d91 !important;
+}
+
+/* Form hover line border bottom override for auth templates */
+.o_form_view:has([name="preview_html"]) .o_cell:hover::after,
+.o_form_view:has([name="preview_html"]) div[name]:hover::after {
+    border-color: #0b3d91 !important;
+    background-color: #0b3d91 !important;
+}
+
+
+
