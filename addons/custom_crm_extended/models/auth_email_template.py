@@ -19,27 +19,54 @@ class AuthEmailTemplate(models.Model):
     subject = fields.Char(string='Email Subject', required=True)
     
     # Header Branding & Logo
-    company_name = fields.Char(string='Company Brand Name', compute='_compute_branding', inverse='_inverse_company_name', store=True)
-    custom_logo = fields.Binary(string='Company Logo / Header Image', compute='_compute_branding', inverse='_inverse_custom_logo', store=True)
-    raw_custom_name = fields.Char(string='Custom Brand Name', copy=False)
-    raw_custom_logo = fields.Binary(string='Custom Logo Uploaded', copy=False)
+    company_name = fields.Char(string='Company Brand Name')
+    custom_logo = fields.Binary(string='Company Logo / Header Image', attachment=True)
+    active_company_name = fields.Char(string='Active Company Name', compute='_compute_active_branding')
+    active_company_logo = fields.Binary(string='Active Company Logo', compute='_compute_active_branding')
 
-    @api.depends('raw_custom_name', 'raw_custom_logo')
-    def _compute_branding(self):
+    def _compute_active_branding(self):
         comp = self.env.company
-        comp_name = comp.name if comp else 'UltraWin Technologies'
-        comp_logo = comp.logo if comp else False
+        c_name = comp.name if comp and comp.name else ''
+        c_logo = comp.logo if comp and comp.logo else False
         for rec in self:
-            rec.company_name = rec.raw_custom_name or comp_name
-            rec.custom_logo = rec.raw_custom_logo or comp_logo
+            rec.active_company_name = rec.company_name or c_name
+            rec.active_company_logo = rec.custom_logo or c_logo
 
-    def _inverse_company_name(self):
-        for rec in self:
-            rec.raw_custom_name = rec.company_name
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        comp = self.env.company
+        if comp:
+            if 'company_name' in fields_list and not res.get('company_name'):
+                res['company_name'] = comp.name or ''
+            if 'custom_logo' in fields_list and not res.get('custom_logo') and comp.logo:
+                res['custom_logo'] = comp.logo
+        return res
 
-    def _inverse_custom_logo(self):
-        for rec in self:
-            rec.raw_custom_logo = rec.custom_logo
+    @api.model
+    def search_read(self, domain=None, fields=None, offset=0, limit=None, order=None):
+        """Auto-populate company_name and custom_logo on read if they were created empty."""
+        records = super().search_read(domain=domain, fields=fields, offset=offset, limit=limit, order=order)
+        comp = self.env.company
+        if comp:
+            for r in records:
+                if 'company_name' in r and not r.get('company_name'):
+                    r['company_name'] = comp.name or ''
+                if 'custom_logo' in r and not r.get('custom_logo') and comp.logo:
+                    r['custom_logo'] = comp.logo
+        return records
+
+    def read(self, fields=None, load='_classic_read'):
+        """Ensure form view read delivers company name and logo even if database column was empty."""
+        res = super().read(fields=fields, load=load)
+        comp = self.env.company
+        if comp:
+            for r in res:
+                if 'company_name' in r and not r.get('company_name'):
+                    r['company_name'] = comp.name or ''
+                if 'custom_logo' in r and not r.get('custom_logo') and comp.logo:
+                    r['custom_logo'] = comp.logo
+        return res
 
     # Content Fields
     heading = fields.Char(string='Email Heading / Title', required=True)
@@ -60,11 +87,11 @@ class AuthEmailTemplate(models.Model):
     preview_html = fields.Html(string='Live Email Preview', compute='_compute_preview_html')
 
     @api.depends('name', 'subject', 'company_name', 'heading', 'body_text', 'show_user_id', 'user_id_label',
-                 'button_label', 'button_color', 'footer_text', 'custom_logo', 'raw_custom_name', 'raw_custom_logo')
+                 'button_label', 'button_color', 'footer_text', 'custom_logo')
     def _compute_preview_html(self):
         base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
         company = self.env.company
-        default_company_name = company.name if company else 'UltraWin Technologies'
+        default_company_name = company.name if company and company.name else ''
 
         for rec in self:
             active_comp_name = rec.company_name or default_company_name
