@@ -1163,8 +1163,14 @@ td[name="x_product_image"] img {
     outline: none !important;
 }
 
-/* Crisp styling for custom tables in Product Internal Notes & Quotation Section Lines */
-/* Crisp, compact styling for custom tables in Product Internal Notes & Quotation Section Lines */
+/* Preserve multi-line bullets & paragraphs for text descriptions above/below tables */
+.crm-section-text-part {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    line-height: 1.5 !important;
+}
+
+/* Crisp, compact styling strictly for table elements inside Product Notes & Section Lines */
 .o_field_html[name="description"] table,
 .crm-section-table-view table,
 .o_is_line_section table {

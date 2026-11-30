@@ -309,6 +309,27 @@ if (solField && solField.component) {
                 cell.style.setProperty("white-space", "pre-wrap", "important");
 
                 const val = this.props.record.data.name || "";
+                const formatSectionContent = (rawVal) => {
+                    const tblMatch = rawVal.match(/<table[\s\S]*?<\/table>/i);
+                    if (!tblMatch) return null;
+                    const tblHtml = tblMatch[0].replace(/>\s+</g, "><").replace(/[\r\n]+/g, "");
+                    const textBefore = rawVal.substring(0, tblMatch.index).trim();
+                    const textAfter = rawVal.substring(tblMatch.index + tblMatch[0].length).trim();
+                    let res = "";
+                    if (textBefore) {
+                        const div = document.createElement("div");
+                        div.textContent = textBefore;
+                        res += `<div class="crm-section-text-part" style="white-space:pre-wrap !important;word-break:break-word !important;margin-bottom:6px;">${div.innerHTML}</div>`;
+                    }
+                    res += tblHtml;
+                    if (textAfter) {
+                        const div = document.createElement("div");
+                        div.textContent = textAfter;
+                        res += `<div class="crm-section-text-part" style="white-space:pre-wrap !important;word-break:break-word !important;margin-top:6px;">${div.innerHTML}</div>`;
+                    }
+                    return res;
+                };
+
                 const input = cell.querySelector("input.o_input");
                 if (input) {
                     input.classList.add("d-none");
@@ -345,16 +366,16 @@ if (solField && solField.component) {
                         input.parentNode.insertBefore(ta, input.nextSibling);
                     }
                     let tblView = cell.querySelector("div.crm-section-table-view");
-                    if (val && val.includes("<table") && val.includes("</table>")) {
+                    const formattedHtml = (val && val.includes("<table") && val.includes("</table>")) ? formatSectionContent(val) : null;
+                    if (formattedHtml) {
                         ta.style.setProperty("display", "none", "important");
                         if (!tblView) {
                             tblView = document.createElement("div");
                             tblView.className = "crm-section-table-view w-100";
                             cell.appendChild(tblView);
                         }
-                        const cleanVal = val.replace(/>\s+</g, "><").replace(/[\r\n]+/g, "");
-                        if (tblView.innerHTML !== cleanVal) {
-                            tblView.innerHTML = cleanVal;
+                        if (tblView.innerHTML !== formattedHtml) {
+                            tblView.innerHTML = formattedHtml;
                         }
                     } else {
                         ta.style.display = "";
@@ -368,11 +389,11 @@ if (solField && solField.component) {
                 } else {
                     // Read-only display: preserve \n line breaks or HTML table
                     const span = cell.querySelector("span") || cell;
-                    if (val && val.includes("<table") && val.includes("</table>")) {
+                    const formattedHtml = (val && val.includes("<table") && val.includes("</table>")) ? formatSectionContent(val) : null;
+                    if (formattedHtml) {
                         span.style.setProperty("white-space", "normal", "important");
-                        const cleanVal = val.replace(/>\s+</g, "><").replace(/[\r\n]+/g, "");
-                        if (span.innerHTML !== cleanVal) {
-                            span.innerHTML = cleanVal;
+                        if (span.innerHTML !== formattedHtml) {
+                            span.innerHTML = formattedHtml;
                         }
                     } else {
                         span.style.setProperty("white-space", "pre-wrap", "important");
