@@ -975,12 +975,6 @@ class ResUsers(models.Model):
                 user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
                 email_from = f"{comp_name} <{user_smtp}>"
 
-                # 2. Update Odoo's built-in invitation mail.template with Template 1 content dynamically
-                # This guarantees it uses Odoo's exact native mail delivery pipeline (same pipeline that works everywhere)
-                invitation_mail_tmpl = self.env.ref('auth_signup.set_password_email', raise_if_not_found=False)
-                if not invitation_mail_tmpl:
-                    invitation_mail_tmpl = self.env.ref('auth_signup.reset_password_email', raise_if_not_found=False)
-
                 if tmpl:
                     rendered = tmpl.render_email_content(user=user, action_url=signup_url)
                     subject = rendered['subject']
@@ -989,35 +983,19 @@ class ResUsers(models.Model):
                     subject = f"Welcome to {comp_name} - Set Your Password"
                     body_html = f"<p>Hello {user.name},</p><p>Please use this link to set your password: <a href='{signup_url}'>Set Password</a></p>"
 
-                if invitation_mail_tmpl:
-                    # Update template dynamically with user's customized subject and HTML body
-                    invitation_mail_tmpl.sudo().write({
-                        'subject': subject,
-                        'body_html': body_html,
-                    })
-                    # Send via standard Odoo send_mail method directly to recipient
-                    invitation_mail_tmpl.sudo().send_mail(
-                        user.id,
-                        force_send=True,
-                        email_values={
-                            'email_to': recipient_email,
-                            'email_from': email_from,
-                            'auto_delete': False,
-                        }
-                    )
-                else:
-                    # Direct mail fallback
-                    mail_values = {
-                        'subject': subject,
-                        'body_html': body_html,
-                        'email_to': recipient_email,
-                        'email_from': email_from,
-                        'auto_delete': False,
-                    }
-                    if mail_server:
-                        mail_values['mail_server_id'] = mail_server.id
-                    mail = self.env['mail.mail'].sudo().create(mail_values)
-                    mail.send(raise_exception=True)
+                # 3. Direct Mail Sending - Exact same robust pipeline as Password Reset
+                mail_values = {
+                    'subject': subject,
+                    'body_html': body_html,
+                    'email_to': recipient_email,
+                    'email_from': email_from,
+                    'auto_delete': True,
+                }
+                if mail_server:
+                    mail_values['mail_server_id'] = mail_server.id
+
+                mail = self.env['mail.mail'].sudo().create(mail_values)
+                mail.send(raise_exception=True)
 
                 user.write({'invitation_state': 'pending'})
             except Exception as e:
@@ -1028,7 +1006,7 @@ class ResUsers(models.Model):
                     'tag': 'display_notification',
                     'params': {
                         'title': 'Invitation Failed',
-                        'message': 'Unable to send invitation email. Please verify the email address and try again, or contact support.',
+                        'message': f'Unable to send invitation email: {str(e)}',
                         'type': 'danger',
                         'sticky': True,
                     }
