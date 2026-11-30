@@ -66,6 +66,15 @@ class AuthEmailTemplate(models.Model):
     button_color = fields.Char(string='Button Color', default='#1a3d6e')
     
     footer_text = fields.Text(string='Footer Disclaimer / Contact Info')
+    
+    # Expiration Configuration (Client sets the limit manually in hours or days)
+    link_expiry_value = fields.Integer(string='Link Expiry Limit', default=24,
+                                       help='Number of hours or days before the link expires.')
+    link_expiry_unit = fields.Selection([
+        ('hours', 'Hours'),
+        ('days', 'Days'),
+    ], string='Expiry Unit', default='hours', required=True)
+    
     send_confirmation = fields.Boolean(string='Send Confirmation / Alert Email', default=True,
                                        help='If enabled, sends a confirmation email to the user upon successful action.')
 
@@ -171,12 +180,15 @@ class AuthEmailTemplate(models.Model):
         # Base URL for logo and links
         base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
         
-        # Logo HTML
-        if self.custom_logo:
-            logo_src = f"{base_url}/web/image?model=auth.email.template&id={self.id}&field=custom_logo"
-            logo_html = f'<img src="{logo_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{comp_name}"/>'
-        elif company and company.logo:
-            logo_src = f"{base_url}/web/image?model=res.company&id={company.id}&field=logo"
+        # Logo HTML: Embed as base64 data URI so email clients (Gmail, Outlook) render it instantly without blocked external HTTP requests
+        logo_data = self.custom_logo or (company and company.logo)
+        if logo_data:
+            if isinstance(logo_data, bytes):
+                logo_b64 = logo_data.decode('utf-8')
+            else:
+                logo_b64 = str(logo_data)
+            # Detect mime type or default to image/png
+            logo_src = f"data:image/png;base64,{logo_b64}"
             logo_html = f'<img src="{logo_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{comp_name}"/>'
         else:
             logo_html = f'<div style="width: 50px; height: 50px; background: {self.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; line-height: 50px; margin: 0 auto;">{comp_name[:1]}</div>'

@@ -259,6 +259,19 @@ try:
                     
                     # Prepare partner signup token specifically for password reset
                     user.partner_id.signup_prepare(signup_type="reset")
+
+                    # Check if dynamic Template 2 is configured
+                    tmpl = request.env['auth.email.template'].sudo().search([('template_key', '=', 'reset_password')], limit=1)
+                    
+                    # Apply configured validity limit directly to partner signup_expiration
+                    if tmpl and tmpl.link_expiry_value:
+                        val = tmpl.link_expiry_value
+                        unit = tmpl.link_expiry_unit or 'hours'
+                        hours = val * 24 if unit == 'days' else val
+                        from datetime import datetime, timedelta
+                        exp_date = datetime.now() + timedelta(hours=hours)
+                        user.partner_id.sudo().write({'signup_expiration': exp_date})
+
                     signup_urls = user.partner_id._get_signup_url_for_action()
                     raw_url = signup_urls.get(user.partner_id.id, f"/web/reset_password?login={user.login}")
 

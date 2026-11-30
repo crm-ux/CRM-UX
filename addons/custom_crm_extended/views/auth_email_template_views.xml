@@ -79,10 +79,16 @@
                                 <field name="button_label" placeholder="e.g. Activate Account &amp; Set Password"/>
                                 <field name="button_color" widget="color" placeholder="#1a3d6e"/>
                                 <field name="send_confirmation" widget="boolean_toggle" invisible="template_key != 'employee_invitation'"/>
+                                
+                                <label for="link_expiry_value" string="Link Validity Limit" invisible="template_key == 'password_changed'"/>
+                                <div class="d-flex align-items-center gap-2" invisible="template_key == 'password_changed'">
+                                    <field name="link_expiry_value" class="oe_inline" style="max-width: 100px;"/>
+                                    <field name="link_expiry_unit" class="oe_inline" style="max-width: 120px;"/>
+                                </div>
                             </group>
                         </group>
                         <group>
-                            <field name="footer_text" widget="text" rows="2" placeholder="e.g. Note: This link expires in 24 hours. Contact admin if you didn't request this."/>
+                            <field name="footer_text" widget="text" rows="2" placeholder="e.g. This activation link is valid for 24 hours. If you did not expect this invitation, please contact your system administrator."/>
                         </group>
                     </div>
 

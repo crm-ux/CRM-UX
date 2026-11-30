@@ -965,6 +965,16 @@ class ResUsers(models.Model):
             try:
                 # 1. Generate standard signup token & URL on partner
                 user.partner_id.signup_prepare()
+                
+                # Apply configured validity limit directly to partner signup_expiration
+                if tmpl and tmpl.link_expiry_value:
+                    val = tmpl.link_expiry_value
+                    unit = tmpl.link_expiry_unit or 'hours'
+                    hours = val * 24 if unit == 'days' else val
+                    from datetime import datetime, timedelta
+                    exp_date = datetime.now() + timedelta(hours=hours)
+                    user.partner_id.sudo().write({'signup_expiration': exp_date})
+                
                 signup_url = user.partner_id._get_signup_url_for_action(action='/web/signup')[user.partner_id.id]
 
                 # Ensure base URL is attached
