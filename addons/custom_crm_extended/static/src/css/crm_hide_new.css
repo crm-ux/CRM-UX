@@ -4656,3 +4656,28 @@ body:has(button[name="action_toggle_recovery_select"].crm_checkbox_checked:not(.
 .o_form_view.crm-notice-dismissed .crm-admin-perm-notice {
     display: none !important;
 }
+
+/* Auth Email Template List View Full Width & No Trim */
+.o_list_renderer:has(table[data-model="auth.email.template"]),
+div:has(> table[data-model="auth.email.template"]) {
+    width: 100% !important;
+}
+
+table[data-model="auth.email.template"] {
+    width: 100% !important;
+    table-layout: auto !important;
+}
+
+table[data-model="auth.email.template"] th,
+table[data-model="auth.email.template"] td {
+    white-space: nowrap !important;
+    padding: 10px 14px !important;
+}
+
+table[data-model="auth.email.template"] td:last-child,
+table[data-model="auth.email.template"] th:last-child {
+    min-width: 150px !important;
+    white-space: nowrap !important;
+    text-overflow: clip !important;
+}
+
