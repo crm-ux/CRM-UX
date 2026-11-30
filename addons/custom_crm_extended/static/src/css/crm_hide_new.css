@@ -1164,14 +1164,32 @@ td[name="x_product_image"] img {
 }
 
 /* Crisp styling for custom tables in Product Internal Notes & Quotation Section Lines */
+/* Crisp, compact styling for custom tables in Product Internal Notes & Quotation Section Lines */
 .o_field_html[name="description"] table,
 .crm-section-table-view table,
 .o_is_line_section table {
     width: 100% !important;
     border-collapse: collapse !important;
-    margin: 6px 0 !important;
+    margin: 4px 0 !important;
     background: #ffffff !important;
+    table-layout: auto !important;
 }
+
+.o_field_html[name="description"] table p,
+.crm-section-table-view table p,
+.o_is_line_section table p {
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.3 !important;
+}
+
+.o_field_html[name="description"] table tr,
+.crm-section-table-view table tr,
+.o_is_line_section table tr {
+    height: auto !important;
+    min-height: 0 !important;
+}
+
 .o_field_html[name="description"] table td,
 .o_field_html[name="description"] table th,
 .crm-section-table-view table td,
@@ -1179,10 +1197,25 @@ td[name="x_product_image"] img {
 .o_is_line_section table td,
 .o_is_line_section table th {
     border: 1px solid #cbd5e1 !important;
-    padding: 5px 10px !important;
+    padding: 4px 10px !important;
     min-width: 60px !important;
     color: #1e293b !important;
     font-size: 13px !important;
+    line-height: 1.3 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    vertical-align: middle !important;
+}
+
+/* First column hugs content tightly with subtle light background, remaining columns absorb space */
+.crm-section-table-view table td:first-child,
+.crm-section-table-view table th:first-child,
+.o_is_line_section table td:first-child,
+.o_is_line_section table th:first-child {
+    width: 1% !important;
+    white-space: nowrap !important;
+    font-weight: 600 !important;
+    background-color: #f8fafc !important;
 }
 
 /* Order Lines drag-handle Lock/Unlock toggle */

@@ -668,11 +668,18 @@ class SaleQuotePreviewWizard(models.TransientModel):
                     trs = tbl_pdf.find_all('tr')
                     if trs:
                         max_c = max(len(tr.find_all(['td', 'th'])) for tr in trs)
-                        c_pct = int(100 / max_c) if max_c else 50
                         for tr_el in trs:
-                            for c_el in tr_el.find_all(['td', 'th']):
+                            c_list = tr_el.find_all(['td', 'th'])
+                            for c_i, c_el in enumerate(c_list):
                                 existing_s = c_el.get('style', '')
-                                c_el['style'] = f'border:1px solid #cbd5e1;padding:5px 8px;width:{c_pct}% !important;' + existing_s
+                                if max_c == 2:
+                                    w_style = 'width:30% !important;font-weight:600;background:#F8FAFC;' if c_i == 0 else 'width:70% !important;'
+                                else:
+                                    c_pct = int(100 / max_c)
+                                    w_style = f'width:{c_pct}% !important;'
+                                c_el['style'] = f'border:1px solid #cbd5e1;padding:4px 8px;line-height:1.25;vertical-align:middle;{w_style}' + existing_s
+                                for p_el in c_el.find_all('p'):
+                                    p_el['style'] = 'margin:0;padding:0;line-height:1.25;'
                     sub_table_styled = str(tbl_pdf)
                 else:
                     sub_table_styled = table_html
@@ -1498,14 +1505,21 @@ class SaleQuotePreviewWizard(models.TransientModel):
                                 tblW.set(_qnm('w:type'), 'dxa')
                                 tblPr.append(tblW)
 
-                                # Explicitly define column widths in tblGrid
-                                nest_col_dxa = avail_dxa // n_cols
+                                # Column widths: 30%/70% for 2-column tables, even split for others
+                                col_widths_dxa = []
+                                if n_cols == 2:
+                                    w0 = int(avail_dxa * 0.30)
+                                    col_widths_dxa = [w0, avail_dxa - w0]
+                                else:
+                                    eq_w = avail_dxa // n_cols
+                                    col_widths_dxa = [eq_w] * n_cols
+
                                 tblGrid = nest_t._tbl.tblGrid
                                 for existing_gc in tblGrid.findall(_qnm('w:gridCol')):
                                     tblGrid.remove(existing_gc)
-                                for _ in range(n_cols):
+                                for c_w in col_widths_dxa:
                                     gc = _OEM('w:gridCol')
-                                    gc.set(_qnm('w:w'), str(nest_col_dxa))
+                                    gc.set(_qnm('w:w'), str(c_w))
                                     tblGrid.append(gc)
 
                                 for r_i, tr_el in enumerate(tr_tags):
@@ -1516,12 +1530,13 @@ class SaleQuotePreviewWizard(models.TransientModel):
                                     for c_i, c_el in enumerate(cell_els):
                                         if c_i < n_cols:
                                             w_c = nest_row.cells[c_i]
-                                            format_cell(w_c, nest_col_dxa, _Inches(nest_col_dxa / 1440.0), top=25, bottom=25, left=35, right=35, nowrap=False)
-                                            if c_el.name == 'th':
+                                            c_w = col_widths_dxa[c_i]
+                                            format_cell(w_c, c_w, _Inches(c_w / 1440.0), top=18, bottom=18, left=30, right=30, nowrap=False)
+                                            if c_el.name == 'th' or (n_cols == 2 and c_i == 0):
                                                 shd = _OEM('w:shd')
                                                 shd.set(_qnm('w:val'), 'clear')
                                                 shd.set(_qnm('w:color'), 'auto')
-                                                shd.set(_qnm('w:fill'), 'F1F5F9')
+                                                shd.set(_qnm('w:fill'), 'F8FAFC')
                                                 w_c._tc.get_or_add_tcPr().append(shd)
                                             p_w = w_c.paragraphs[0]
                                             p_w.text = ''
@@ -1531,7 +1546,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
                                             run_w = p_w.add_run(c_el.get_text().strip())
                                             run_w.font.name = 'Calibri'
                                             run_w.font.size = Pt(9.5)
-                                            if c_el.name == 'th' or c_el.find('b') or c_el.find('strong'):
+                                            if c_el.name == 'th' or (n_cols == 2 and c_i == 0) or c_el.find('b') or c_el.find('strong'):
                                                 run_w.bold = True
                 except Exception as _err_tbl:
                     import logging
