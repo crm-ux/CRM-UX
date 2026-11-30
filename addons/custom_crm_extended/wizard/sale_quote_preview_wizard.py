@@ -589,20 +589,38 @@ class SaleQuotePreviewWizard(models.TransientModel):
                 desc += '<br/><b>Description:</b> %s' % '<br/>'.join(extra_name_lines)
             if make: desc += '<br/><b>Make:</b> %s' % make
             notes_list = note_map.get(line.id, [])
-            if notes_list:
-                desc += '<br/><b>Description:</b>'
-                for n in notes_list:
-                    desc += '<br/><i style="color:#333;">%s</i>' % (n or '').replace('\n', '<br/>')
+            table_html = ''
+            clean_notes = []
+            for n in notes_list:
+                n_str = str(n or '')
+                if '<table' in n_str and '</table>' in n_str:
+                    import re as _re_tbl
+                    t_match = _re_tbl.search(r'<table[^>]*>.*?</table>', n_str, flags=_re_tbl.IGNORECASE | _re_tbl.DOTALL)
+                    if t_match:
+                        table_html = t_match.group(0)
+                        n_rest = n_str.replace(table_html, '').strip()
+                        if n_rest:
+                            clean_notes.append(n_rest)
+                    else:
+                        clean_notes.append(n_str)
+                else:
+                    clean_notes.append(n_str)
+
             line_bin = line.with_context(bin_size=False)
             prod_bin = line.product_id.with_context(bin_size=False) if line.product_id else False
             tmpl_bin = line.product_id.product_tmpl_id.with_context(bin_size=False) if (line.product_id and line.product_id.product_tmpl_id) else False
-            main_img = (
-                line_bin.x_product_image
-                or (prod_bin and (prod_bin.image_128 or prod_bin.image_1920))
-                or (tmpl_bin and (tmpl_bin.image_128 or tmpl_bin.image_1920))
-            )
-            all_imgs = [main_img] if main_img else []
             raw_desc = (tmpl_bin.description if tmpl_bin else '') or (prod_bin.description if prod_bin else '') or ''
+
+            if not table_html and raw_desc and ('<table' in raw_desc and '</table>' in raw_desc):
+                import re as _re_tbl
+                t_match = _re_tbl.search(r'<table[^>]*>.*?</table>', raw_desc, flags=_re_tbl.IGNORECASE | _re_tbl.DOTALL)
+                if t_match:
+                    table_html = t_match.group(0)
+
+            if clean_notes:
+                desc += '<br/><b>Description:</b>'
+                for n in clean_notes:
+                    desc += '<br/><i style="color:#333;">%s</i>' % (n or '').replace('\n', '<br/>')
             if raw_desc:
                 import re as _re_img
                 seen_ids = set()
@@ -640,6 +658,18 @@ class SaleQuotePreviewWizard(models.TransientModel):
                          '<td style="width:12%%;text-align:right;padding:5px 4px;border:1px solid #000;vertical-align:top;white-space:nowrap;">%s</td>'
                          '<td style="width:12%%;text-align:right;padding:5px 4px;border:1px solid #000;vertical-align:top;white-space:nowrap;">%s</td>'
                          '</tr>') % (idx2, desc, hsn, qty, _indian_format(unit_price), _indian_format(amount))
+
+            if table_html:
+                sub_table_styled = table_html
+                if 'style=' not in sub_table_styled[:40]:
+                    sub_table_styled = sub_table_styled.replace('<table', '<table style="width:100%;border-collapse:collapse;margin:4px 0;background:#ffffff;"', 1)
+                colspan_val = 6 if has_discount_pdf else 5
+                rows += (
+                    '<tr>'
+                    '<td style="border:1px solid #000;background:#ffffff;"></td>'
+                    '<td colspan="%d" style="padding:6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;">%s</td>'
+                    '</tr>'
+                ) % (colspan_val, sub_table_styled)
 
         # Overall discount totals
         totals_html = '<p style="margin:4px 0;">Gross Total Amount INR: <b>%s</b></p>' % int(order.amount_untaxed)
@@ -1257,9 +1287,26 @@ class SaleQuotePreviewWizard(models.TransientModel):
             if line.x_make:
                 desc += '\nMake: ' + line.x_make
             docx_notes_list = docx_note_map.get(line.id, [])
-            if docx_notes_list:
+            docx_table_html = ''
+            clean_docx_notes = []
+            for n in docx_notes_list:
+                n_str = str(n or '')
+                if '<table' in n_str and '</table>' in n_str:
+                    import re as _re_tbl
+                    t_match = _re_tbl.search(r'<table[^>]*>.*?</table>', n_str, flags=_re_tbl.IGNORECASE | _re_tbl.DOTALL)
+                    if t_match:
+                        docx_table_html = t_match.group(0)
+                        n_rest = n_str.replace(docx_table_html, '').strip()
+                        if n_rest:
+                            clean_docx_notes.append(n_rest)
+                    else:
+                        clean_docx_notes.append(n_str)
+                else:
+                    clean_docx_notes.append(n_str)
+
+            if clean_docx_notes:
                 desc += '\nDescription:'
-                for n in docx_notes_list:
+                for n in clean_docx_notes:
                     desc += '\n' + n
             hsn = line.product_id.l10n_in_hsn_code or ''
             unit_price = line.price_unit or 0
@@ -1389,6 +1436,74 @@ class SaleQuotePreviewWizard(models.TransientModel):
                     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                     # Apply width and nowrap to numeric/code columns (all except description)
                     format_cell(cell, col_dxa[i], col_widths[i], top=40, bottom=40, left=20, right=20, nowrap=True)
+
+            if not docx_table_html and raw_desc and ('<table' in raw_desc and '</table>' in raw_desc):
+                import re as _re_tbl
+                t_match = _re_tbl.search(r'<table[^>]*>.*?</table>', raw_desc, flags=_re_tbl.IGNORECASE | _re_tbl.DOTALL)
+                if t_match:
+                    docx_table_html = t_match.group(0)
+
+            if docx_table_html:
+                sub_row = table.add_row()
+                sub_row_trPr = sub_row._tr.get_or_add_trPr()
+                sub_row_trPr.append(OxmlElement('w:cantSplit'))
+                sub_cells = sub_row.cells
+                ncols = len(headers)
+
+                # Col 0 (SR): empty
+                format_cell(sub_cells[0], col_dxa[0], col_widths[0], top=30, bottom=30, left=20, right=20, nowrap=True)
+                p0 = sub_cells[0].paragraphs[0]
+                p0.text = ''
+
+                # Cols 1 to ncols - 1: horizontally merged
+                for col_idx in range(1, ncols):
+                    c_cell = sub_cells[col_idx]
+                    format_cell(c_cell, col_dxa[col_idx], col_widths[col_idx], top=30, bottom=30, left=40, right=40, nowrap=False)
+                    tcPr = c_cell._tc.get_or_add_tcPr()
+                    for existing_hm in tcPr.findall(_qnm('w:hMerge')):
+                        tcPr.remove(existing_hm)
+                    hMerge = _OEM('w:hMerge')
+                    hMerge.set(_qnm('w:val'), 'restart' if col_idx == 1 else 'continue')
+                    tcPr.append(hMerge)
+
+                try:
+                    from bs4 import BeautifulSoup
+                    soup_t = BeautifulSoup(docx_table_html, 'html.parser')
+                    tbl_tag = soup_t.find('table')
+                    if tbl_tag:
+                        tr_tags = tbl_tag.find_all('tr')
+                        if tr_tags:
+                            n_cols = max(len(tr.find_all(['td', 'th'])) for tr in tr_tags)
+                            if n_cols > 0:
+                                nest_t = sub_cells[1].add_table(rows=len(tr_tags), cols=n_cols)
+                                nest_t.style = 'Table Grid'
+                                avail_dxa = sum(col_dxa[1:])
+                                nest_col_dxa = avail_dxa // n_cols
+                                for r_i, tr_el in enumerate(tr_tags):
+                                    cell_els = tr_el.find_all(['td', 'th'])
+                                    for c_i, c_el in enumerate(cell_els):
+                                        if c_i < n_cols:
+                                            w_c = nest_t.rows[r_i].cells[c_i]
+                                            format_cell(w_c, nest_col_dxa, _Inches(nest_col_dxa / 1440.0), top=25, bottom=25, left=35, right=35, nowrap=False)
+                                            if c_el.name == 'th':
+                                                shd = _OEM('w:shd')
+                                                shd.set(_qnm('w:val'), 'clear')
+                                                shd.set(_qnm('w:color'), 'auto')
+                                                shd.set(_qnm('w:fill'), 'F1F5F9')
+                                                w_c._tc.get_or_add_tcPr().append(shd)
+                                            p_w = w_c.paragraphs[0]
+                                            p_w.text = ''
+                                            p_w.paragraph_format.space_before = Pt(1)
+                                            p_w.paragraph_format.space_after = Pt(1)
+                                            p_w.paragraph_format.line_spacing = 1.0
+                                            run_w = p_w.add_run(c_el.get_text().strip())
+                                            run_w.font.name = 'Calibri'
+                                            run_w.font.size = Pt(9.5)
+                                            if c_el.name == 'th' or c_el.find('b') or c_el.find('strong'):
+                                                run_w.bold = True
+                except Exception as _err_tbl:
+                    import logging
+                    logging.getLogger(__name__).warning("DOCX nested table render error: %s", _err_tbl)
 
         # Totals below table - clean dedicated right-aligned table so main table grid is never distorted
         untaxed = order.amount_untaxed

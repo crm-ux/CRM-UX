@@ -1163,6 +1163,22 @@ td[name="x_product_image"] img {
     outline: none !important;
 }
 
+/* Crisp styling for custom tables in Product Internal Notes & Quotation Section Lines */
+.o_field_html[name="description"] table,
+.o_is_line_section table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin: 6px 0 !important;
+}
+.o_field_html[name="description"] table td,
+.o_field_html[name="description"] table th,
+.o_is_line_section table td,
+.o_is_line_section table th {
+    border: 1px solid #cbd5e1 !important;
+    padding: 4px 8px !important;
+    min-width: 60px !important;
+}
+
 /* Order Lines drag-handle Lock/Unlock toggle */
 .crm-drag-lock-btn {
     border: none !important;

@@ -350,11 +350,18 @@ if (solField && solField.component) {
                     ta.rows = Math.max(1, (ta.value || "").split("\n").length);
                     ta.style.height = "";
                 } else {
-                    // Read-only display: preserve \n line breaks
+                    // Read-only display: preserve \n line breaks or HTML table
                     const span = cell.querySelector("span") || cell;
-                    span.style.setProperty("white-space", "pre-wrap", "important");
-                    if (span.textContent !== val) {
-                        span.textContent = val;
+                    if (val && val.includes("<table") && val.includes("</table>")) {
+                        span.style.setProperty("white-space", "normal", "important");
+                        if (span.innerHTML !== val) {
+                            span.innerHTML = val;
+                        }
+                    } else {
+                        span.style.setProperty("white-space", "pre-wrap", "important");
+                        if (span.textContent !== val) {
+                            span.textContent = val;
+                        }
                     }
                 }
 
@@ -435,6 +442,63 @@ if (solField && solField.component) {
         document.addEventListener("DOMContentLoaded", () => {
             obs.observe(document.body, { childList: true, subtree: true });
             initOrderLineDragLock();
+        });
+    }
+})();
+
+// Add Insert Table button to Product Master's Internal Notes toolbar (flexible N rows x N columns)
+(function () {
+    function initProductTableButton() {
+        document.querySelectorAll('.o_field_html[name="description"]').forEach((field) => {
+            const powerBtns = field.querySelector('.o_we_power_buttons');
+            if (!powerBtns || powerBtns.querySelector('.crm-insert-table-btn')) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-light btn-sm crm-insert-table-btn';
+            btn.title = 'Insert Table (Custom Rows & Columns)';
+            btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;margin-left:6px;font-size:12px;font-weight:600;color:#1a3d6e;border:1px solid #cbd5e1;border-radius:3px;background:#ffffff;cursor:pointer;';
+            btn.innerHTML = '<i class="fa fa-table"></i> Table';
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const rowsStr = window.prompt("Enter number of rows:", "3");
+                if (!rowsStr) return;
+                const colsStr = window.prompt("Enter number of columns:", "2");
+                if (!colsStr) return;
+                const rows = Math.max(1, parseInt(rowsStr, 10) || 3);
+                const cols = Math.max(1, parseInt(colsStr, 10) || 2);
+
+                let tbl = '<table class="table table-bordered" style="width:100%;border-collapse:collapse;margin:8px 0;"><tbody>';
+                for (let r = 0; r < rows; r++) {
+                    tbl += '<tr>';
+                    for (let c = 0; c < cols; c++) {
+                        tbl += '<td style="border:1px solid #cbd5e1;padding:5px 8px;"><br></td>';
+                    }
+                    tbl += '</tr>';
+                }
+                tbl += '</tbody></table><p><br></p>';
+
+                const editable = field.querySelector('.odoo-editor-editable');
+                if (editable) {
+                    editable.focus();
+                    document.execCommand('insertHTML', false, tbl);
+                }
+            });
+
+            powerBtns.appendChild(btn);
+        });
+    }
+
+    const obsTable = new MutationObserver(() => requestAnimationFrame(initProductTableButton));
+    if (document.body) {
+        obsTable.observe(document.body, { childList: true, subtree: true });
+        initProductTableButton();
+    } else {
+        document.addEventListener("DOMContentLoaded", () => {
+            obsTable.observe(document.body, { childList: true, subtree: true });
+            initProductTableButton();
         });
     }
 })();

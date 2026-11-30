@@ -1221,7 +1221,7 @@ class SaleOrderAutoSection(models.Model):
 
     @staticmethod
     def _extract_product_internal_notes(product):
-        """Convert product.description (Internal Notes) HTML into clean multi-line text with bullets."""
+        """Convert product.description (Internal Notes) HTML into clean multi-line text with bullets, preserving tables."""
         import re
         from html import unescape
         raw = product.description or product.product_tmpl_id.description or ''
@@ -1231,6 +1231,11 @@ class SaleOrderAutoSection(models.Model):
         # Remove uploaded file-box links (e.g. QR.png) so filenames don't leak as text
         text = re.sub(r'<div[^>]*class="[^"]*o_file_box[^"]*"[^>]*>.*?</div>', '', text, flags=re.IGNORECASE | re.DOTALL)
         text = re.sub(r'<a[^>]*class="[^"]*o_file_box[^"]*"[^>]*>.*?</a>', '', text, flags=re.IGNORECASE | re.DOTALL)
+
+        # Preserve any HTML table(s) so they don't get flattened into plain text
+        tables = re.findall(r'<table[^>]*>.*?</table>', text, flags=re.IGNORECASE | re.DOTALL)
+        for idx, tbl in enumerate(tables):
+            text = text.replace(tbl, f'__TABLE_PLACEHOLDER_{idx}__')
 
         # Convert ordered lists (<ol><li>...</li></ol>) to numbered lines
         def _ol_repl(match):
@@ -1246,7 +1251,17 @@ class SaleOrderAutoSection(models.Model):
         text = re.sub(r'<[^>]+>', '', text)
         text = unescape(text)
         lines = [ln.rstrip() for ln in text.splitlines() if ln.strip()]
-        return '\n'.join(lines).strip()
+        result_text = '\n'.join(lines).strip()
+
+        # Reinsert preserved tables
+        for idx, tbl in enumerate(tables):
+            placeholder = f'__TABLE_PLACEHOLDER_{idx}__'
+            if placeholder in result_text:
+                result_text = result_text.replace(placeholder, f'\n{tbl}\n')
+            else:
+                result_text = (result_text + f'\n{tbl}').strip() if result_text else tbl
+
+        return result_text.strip()
 
     @api.onchange('order_line')
     def _onchange_order_line_auto_section(self):
