@@ -43,6 +43,12 @@
                         invisible="is_left_employee or invitation_state != 'pending'"/>
             </xpath>
 
+            <!-- Always show the 🔑 Key / Login field permanently (never hide when new employee is created) -->
+            <xpath expr="//field[@name='login']" position="attributes">
+                <attribute name="invisible">0</attribute>
+            </xpath>
+
+
             <xpath expr="//notebook" position="inside">
                 <!-- Tab: Organization & Hierarchy -->
                 <page string="Organization &amp; Hierarchy" name="org_hierarchy_page">
