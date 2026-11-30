@@ -28,10 +28,10 @@
                     <!-- Form Title & Badge -->
                     <div class="d-flex align-items-center justify-content-between pb-3 mb-3" style="border-bottom: 2px solid #e2e8f0;">
                         <div>
-                            <span class="badge rounded-pill text-bg-primary px-3 py-2 text-uppercase mb-2" style="font-size: 11px; letter-spacing: 0.5px;">
+                            <span class="badge rounded-pill px-3 py-2 text-uppercase mb-2" style="font-size: 11px; letter-spacing: 0.5px; background-color: #0b3d91 !important; color: #ffffff !important;">
                                 System Email Template
                             </span>
-                            <h2 style="font-size: clamp(1.2rem, 1.6vw, 1.45rem); font-weight: 700; margin: 0; color: #0f172a;">
+                            <h2 style="font-size: clamp(1.2rem, 1.6vw, 1.45rem); font-weight: 700; margin: 0; color: #0b3d91;">
                                 <field name="name" readonly="1" class="oe_inline"/>
                             </h2>
                         </div>
@@ -63,9 +63,9 @@
                     </div>
 
                     <!-- CARD 2: Form Content Configuration -->
-                    <div class="p-3 mb-4 rounded-3 bg-light border" style="border-left: 4px solid #0284c7 !important;">
+                    <div class="p-3 mb-4 rounded-3 bg-light border" style="border-left: 4px solid #0b3d91 !important;">
                         <h5 class="fw-bold text-dark mb-3" style="font-size: 14px;">
-                            <i class="fa fa-pencil-square-o me-2" style="color: #0284c7;"/> Email Content &amp; Button Settings
+                            <i class="fa fa-pencil-square-o me-2" style="color: #0b3d91;"/> Email Content &amp; Button Settings
                         </h5>
                         <group>
                             <group>
@@ -88,8 +88,8 @@
                     <!-- CARD 3: LIVE EMAIL PREVIEW (Rendered below without extra tabs) -->
                     <div class="mt-4">
                         <div class="d-flex align-items-center mb-2 pb-1 border-bottom">
-                            <i class="fa fa-eye me-2 text-primary" style="font-size: 16px;"/>
-                            <strong style="font-size: 15px; color: #0f172a;">Live Email Preview</strong>
+                            <i class="fa fa-eye me-2" style="font-size: 16px; color: #0b3d91;"/>
+                            <strong style="font-size: 15px; color: #0b3d91;">Live Email Preview</strong>
                             <span class="text-muted small ms-2">(Rendered in real-time as seen in inbox)</span>
                         </div>
                         <div class="p-2 bg-white rounded border shadow-sm">
