@@ -15,6 +15,10 @@
         <field name="inherit_id" ref="base.view_users_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
+                <button name="action_reject_invitation" string="Reject Invitation" type="object"
+                        class="btn-outline-danger" groups="base.group_system"
+                        invisible="not id or invitation_state != 'pending' or is_left_employee"
+                        confirm="Are you sure you want to mark this invitation as Rejected?"/>
                 <button name="action_mark_employee_left" string="Mark as Left" type="object"
                         class="crm_btn_mark_left" groups="base.group_system"
                         invisible="not id or not employee_id or is_left_employee or id == 2"
@@ -27,8 +31,16 @@
 
             <xpath expr="//sheet" position="inside">
                 <field name="is_left_employee" invisible="1"/>
+                <field name="invitation_state" invisible="1"/>
+                <!-- 1. Left Employee Ribbon -->
                 <widget name="web_ribbon" title="Left Employee" bg_color="text-bg-danger"
                         invisible="not is_left_employee"/>
+                <!-- 2. Invitation Rejected Ribbon (Stays until admin clicks Mark as Left or Re-invites) -->
+                <widget name="web_ribbon" title="Invitation Rejected" bg_color="text-bg-danger"
+                        invisible="is_left_employee or invitation_state != 'rejected'"/>
+                <!-- 3. Pending Activation Ribbon (Awaiting employee password set) -->
+                <widget name="web_ribbon" title="Pending Activation" bg_color="text-bg-warning"
+                        invisible="is_left_employee or invitation_state != 'pending'"/>
             </xpath>
 
             <xpath expr="//notebook" position="inside">

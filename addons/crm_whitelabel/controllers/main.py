@@ -344,6 +344,12 @@ try:
 
                 try:
                     self.do_signup(qcontext)
+                    # Automatically mark user as confirmed
+                    token = qcontext.get('token')
+                    if token:
+                        partner = request.env['res.partner'].sudo().search([('signup_token', '=', token)], limit=1)
+                        if partner and partner.user_ids:
+                            partner.user_ids.sudo().write({'invitation_state': 'confirmed'})
                     from urllib.parse import quote_plus
                     msg = quote_plus("Password reset successfully! Please log in with your new password.")
                     return request.redirect(f"/web/session/logout?redirect=/web/login%3Fmessage%3D{msg}")

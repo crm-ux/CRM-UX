@@ -934,6 +934,72 @@ class ResUsers(models.Model):
         copy=False,
         help='Indicates whether this employee has left the company.'
     )
+    invitation_state = fields.Selection([
+        ('new', 'New'),
+        ('pending', 'Pending Activation'),
+        ('confirmed', 'Confirmed'),
+        ('rejected', 'Invitation Rejected'),
+    ], string='Invitation Status', default='new', tracking=True, copy=False)
+
+    def action_reset_password(self):
+        """Send an invitation / password reset email with client-friendly toast and error catch."""
+        for user in self:
+            if not user.email:
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': 'Email Missing',
+                        'message': 'Please provide an email address before sending an invitation.',
+                        'type': 'warning',
+                        'sticky': False,
+                    }
+                }
+            try:
+                # Call standard Odoo auth_signup/base reset password method
+                super(ResUsers, user).action_reset_password()
+                user.write({'invitation_state': 'pending'})
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).warning("Invitation email sending failed for user %s: %s", user.id, str(e))
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': 'Invitation Failed',
+                        'message': 'Unable to send invitation email. Please verify the email address and try again, or contact support.',
+                        'type': 'danger',
+                        'sticky': True,
+                    }
+                }
+
+        # If sent successfully, show friendly green toast
+        rec_name = self.name or (self.email if len(self) == 1 else 'selected users')
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Invitation Sent',
+                'message': f'Invitation email sent successfully to {self.email or rec_name}!',
+                'type': 'success',
+                'sticky': False,
+            }
+        }
+
+    def action_reject_invitation(self):
+        """Mark user invitation as rejected."""
+        for user in self:
+            user.write({'invitation_state': 'rejected'})
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Invitation Rejected',
+                'message': 'The invitation has been marked as Rejected.',
+                'type': 'warning',
+                'sticky': False,
+            }
+        }
 
     def action_mark_employee_left(self):
         """Mark employee as left, disable login, and auto-unassign from active managerial roles."""
