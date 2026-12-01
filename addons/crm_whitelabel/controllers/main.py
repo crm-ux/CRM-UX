@@ -297,7 +297,8 @@ try:
 
                     # Block any attempt to switch or submit another User ID (e.g. Virat on Dummy's link)
                     submitted_login = (kw.get('login') or request.params.get('login') or '').strip()
-                    if submitted_login and submitted_login != target_user.login:
+                    allowed_values = {v for v in (target_user.login, target_user.email, target_user.partner_id.email) if v}
+                    if submitted_login and submitted_login not in allowed_values:
                         return self._render_status_page(
                             target_user, title='Access Restricted',
                             message=f"Access Denied: This password reset link is strictly for User ID '{target_user.login}'. Another user cannot open or reset their password using this link.",
@@ -310,7 +311,7 @@ try:
                         qcontext = {}
                     qcontext.update({
                         'token': token,
-                        'login': target_user.login,
+                        'login': target_user.email or target_user.partner_id.email or target_user.login,
                         'name': target_user.login,
                         'reset_password_enabled': True,
                         'error': False,
