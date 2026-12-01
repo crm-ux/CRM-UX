@@ -1617,13 +1617,13 @@ class SaleQuotePreviewWizard(models.TransientModel):
             from docx.oxml import OxmlElement as _OEM_a
             from docx.oxml.ns import qn as _qnm_a
             from docx.shared import Inches as _Inches_a
-            doc.add_page_break()
             full_dxa = sum(col_dxa)
             for t_idx, (t_name, t_html) in enumerate(annexure_tables_docx, 1):
                 p_hdr = doc.add_paragraph()
+                if t_idx == 1:
+                    p_hdr.paragraph_format.page_break_before = True
                 p_hdr.paragraph_format.space_before = Pt(10 if t_idx > 1 else 0)
                 p_hdr.paragraph_format.space_after = Pt(4)
-                p_hdr.paragraph_format.keep_with_next = True
                 r_hdr = p_hdr.add_run(f"{t_idx}. {t_name}")
                 r_hdr.bold = True
                 r_hdr.font.name = 'Calibri'
