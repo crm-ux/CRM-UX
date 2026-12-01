@@ -963,18 +963,15 @@ class ResUsers(models.Model):
                 }
             last_recipient = recipient_email
             try:
-                # 1. Generate standard signup token & URL on partner
-                user.partner_id.signup_prepare()
-                
-                # Apply configured validity limit directly to partner signup_expiration
+                # Set validity hours dynamically from template if configured
                 if tmpl and tmpl.link_expiry_value:
                     val = tmpl.link_expiry_value
                     unit = tmpl.link_expiry_unit or 'hours'
                     hours = val * 24 if unit == 'days' else val
-                    from datetime import datetime, timedelta
-                    exp_date = datetime.now() + timedelta(hours=hours)
-                    user.partner_id.sudo().write({'signup_expiration': exp_date})
-                
+                    self.env['ir.config_parameter'].sudo().set_param('auth_signup.reset_password.validity.hours', str(hours))
+
+                # 1. Generate standard signup token & URL on partner
+                user.partner_id.signup_prepare()
                 signup_url = user.partner_id._get_signup_url_for_action(action='/web/signup')[user.partner_id.id]
 
                 # Ensure base URL is attached
@@ -1072,15 +1069,21 @@ class ResUsers(models.Model):
             return new_emp
 
     def action_reject_invitation(self):
-        """Mark user invitation as rejected and cleanly reload record."""
+        """Mark user invitation as rejected, expire/invalidate their signup token, and cleanly reload record."""
         for user in self:
             user.write({'invitation_state': 'rejected'})
+            # Instantly invalidate signup token so old email links immediately expire
+            if user.partner_id:
+                user.partner_id.sudo().write({
+                    'signup_token': False,
+                    'signup_type': False,
+                })
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'title': 'Invitation Rejected',
-                'message': 'The invitation has been marked as Rejected.',
+                'message': 'The invitation has been rejected and the link has been invalidated.',
                 'type': 'warning',
                 'sticky': False,
                 'next': {

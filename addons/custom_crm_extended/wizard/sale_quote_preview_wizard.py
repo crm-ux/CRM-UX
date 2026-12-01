@@ -609,6 +609,12 @@ class SaleQuotePreviewWizard(models.TransientModel):
             line_bin = line.with_context(bin_size=False)
             prod_bin = line.product_id.with_context(bin_size=False) if line.product_id else False
             tmpl_bin = line.product_id.product_tmpl_id.with_context(bin_size=False) if (line.product_id and line.product_id.product_tmpl_id) else False
+            main_img = (
+                line_bin.x_product_image
+                or (prod_bin and (prod_bin.image_128 or prod_bin.image_1920))
+                or (tmpl_bin and (tmpl_bin.image_128 or tmpl_bin.image_1920))
+            )
+            all_imgs = [main_img] if main_img else []
             raw_desc = (tmpl_bin.description if tmpl_bin else '') or (prod_bin.description if prod_bin else '') or ''
 
             if not table_html and raw_desc and ('<table' in raw_desc and '</table>' in raw_desc):
