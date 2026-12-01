@@ -802,7 +802,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
             annexure_html += '</div>'
 
         css_reset = '<style>a{text-decoration:none!important;color:inherit!important;color:#000!important;}a:link,a:visited,a:hover{text-decoration:none!important;border-bottom:none!important;}header,.header,div.header{border:none!important;border-top:none!important;border-bottom:none!important;box-shadow:none!important;}</style>'
-        full_html = css_reset + intro_html + img_html + tech_html + table_html + terms_html + closing_html + annexure_html
+        full_html = css_reset + intro_html + img_html + tech_html + table_html + annexure_html + terms_html + closing_html
         self.sudo().write({'document_html': Markup(full_html)})
         import logging
         logging.getLogger(__name__).warning("REBUILD OK - len:%s has_quotation:%s", len(full_html), 'QUOTATION' in full_html)
@@ -1560,59 +1560,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
         final_label_d = 'Final Discounted Amount' if has_any_disc_d else 'Total Amount INR'
         _add_total_row(final_label_d, _indian_format(grand_total_d))
 
-        # Terms & Conditions - new page if no tech specs or images
-        if self.selected_term_ids or order.note:
-            if not (bool(re.sub(r'<[^>]+>', '', str(self.technical_specs_html or '')).strip()) or bool(self.quote_image_ids)):
-                doc.add_page_break()
-            terms_heading = doc.add_heading('Terms & Conditions', 2)
-            terms_heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            if self.selected_term_ids:
-                order_note = '<ol>' + ''.join('<li>%s</li>' % (t.content or '') for t in self.selected_term_ids.sorted('sequence')) + '</ol>'
-            else:
-                order_note = str(order.note)
-            try:
-                from bs4 import BeautifulSoup
-                soup = BeautifulSoup(order_note, 'html.parser')
-                lists = soup.find_all(['ol', 'ul'])
-                if lists:
-                    for element in soup.children:
-                        if hasattr(element, 'name') and element.name in ['ol', 'ul']:
-                            for li in element.find_all('li', recursive=False):
-                                text = li.get_text(strip=True)
-                                if text:
-                                    doc.add_paragraph(text, style='List Number' if element.name == 'ol' else 'List Bullet')
-                        elif hasattr(element, 'name') and element.name in ['p', 'div']:
-                            text = element.get_text(strip=True)
-                            if text:
-                                doc.add_paragraph(text)
-                else:
-                    for element in soup.find_all(['p', 'div']):
-                        text = element.get_text(strip=True)
-                        if text:
-                            doc.add_paragraph(text)
-                    if not soup.find_all(['p', 'div']):
-                        doc.add_paragraph(soup.get_text(strip=True))
-            except Exception as e:
-                import logging
-                logging.getLogger(__name__).error('Terms render error: %s', e)
-                doc.add_paragraph(html2plaintext(order.note))
-
-
-
-        # ── Closing signature block (matches PDF) ──
-        doc.add_paragraph('')
-        doc.add_paragraph('We trust the above offer meets your requirements. Should you require any further clarification or assistance, please do not hesitate to contact us. We look forward to a long and mutually beneficial association.')
-        doc.add_paragraph('Thanking you and assuring you of our best services at all times.')
-        regards_p = doc.add_paragraph()
-        regards_run = regards_p.add_run('Regards,')
-        regards_run.bold = True
-        if self.signature_photo:
-            from docx.shared import Inches
-            sig_data = self.signature_photo if isinstance(self.signature_photo, bytes) else self.signature_photo.encode() if isinstance(self.signature_photo, str) else self.signature_photo
-            sig_bytes = base64.b64decode(sig_data)
-            doc.add_picture(io.BytesIO(sig_bytes), width=Inches(3.6))
-
-        # ── Product Internal Note Tables (outside quotation table, starting on a new page, flowing continuously) ──
+        # ── Product Internal Note Tables (right after quotation table, starting on a new page, before Terms & Conditions) ──
         if annexure_tables_docx:
             from docx.oxml import OxmlElement as _OEM_a
             from docx.oxml.ns import qn as _qnm_a
@@ -1692,6 +1640,58 @@ class SaleQuotePreviewWizard(models.TransientModel):
                 except Exception as _err_tbl:
                     import logging
                     logging.getLogger(__name__).warning("DOCX annexure table render error: %s", _err_tbl)
+
+        # Terms & Conditions - new page (without blank page)
+        if self.selected_term_ids or order.note:
+            terms_heading = doc.add_heading('Terms & Conditions', 2)
+            terms_heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            if annexure_tables_docx or not (bool(re.sub(r'<[^>]+>', '', str(self.technical_specs_html or '')).strip()) or bool(self.quote_image_ids)):
+                terms_heading.paragraph_format.page_break_before = True
+            if self.selected_term_ids:
+                order_note = '<ol>' + ''.join('<li>%s</li>' % (t.content or '') for t in self.selected_term_ids.sorted('sequence')) + '</ol>'
+            else:
+                order_note = str(order.note)
+            try:
+                from bs4 import BeautifulSoup
+                soup = BeautifulSoup(order_note, 'html.parser')
+                lists = soup.find_all(['ol', 'ul'])
+                if lists:
+                    for element in soup.children:
+                        if hasattr(element, 'name') and element.name in ['ol', 'ul']:
+                            for li in element.find_all('li', recursive=False):
+                                text = li.get_text(strip=True)
+                                if text:
+                                    doc.add_paragraph(text, style='List Number' if element.name == 'ol' else 'List Bullet')
+                        elif hasattr(element, 'name') and element.name in ['p', 'div']:
+                            text = element.get_text(strip=True)
+                            if text:
+                                doc.add_paragraph(text)
+                else:
+                    for element in soup.find_all(['p', 'div']):
+                        text = element.get_text(strip=True)
+                        if text:
+                            doc.add_paragraph(text)
+                    if not soup.find_all(['p', 'div']):
+                        doc.add_paragraph(soup.get_text(strip=True))
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error('Terms render error: %s', e)
+                doc.add_paragraph(html2plaintext(order.note))
+
+
+
+        # ── Closing signature block (matches PDF) ──
+        doc.add_paragraph('')
+        doc.add_paragraph('We trust the above offer meets your requirements. Should you require any further clarification or assistance, please do not hesitate to contact us. We look forward to a long and mutually beneficial association.')
+        doc.add_paragraph('Thanking you and assuring you of our best services at all times.')
+        regards_p = doc.add_paragraph()
+        regards_run = regards_p.add_run('Regards,')
+        regards_run.bold = True
+        if self.signature_photo:
+            from docx.shared import Inches
+            sig_data = self.signature_photo if isinstance(self.signature_photo, bytes) else self.signature_photo.encode() if isinstance(self.signature_photo, str) else self.signature_photo
+            sig_bytes = base64.b64decode(sig_data)
+            doc.add_picture(io.BytesIO(sig_bytes), width=Inches(3.6))
 
         # Save
         buf = io.BytesIO()
