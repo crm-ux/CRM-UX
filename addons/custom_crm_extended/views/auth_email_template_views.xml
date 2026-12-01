@@ -78,6 +78,9 @@
                                 <field name="user_id_label" invisible="not show_user_id" placeholder="e.g. User ID / Login"/>
                                 <field name="button_label" placeholder="e.g. Activate Account &amp; Set Password"/>
                                 <field name="button_color" widget="color" placeholder="#1a3d6e"/>
+                                <field name="show_reject_button" widget="boolean_toggle" invisible="template_key != 'employee_invitation'"/>
+                                <field name="reject_button_label" invisible="template_key != 'employee_invitation' or not show_reject_button" placeholder="e.g. Reject Invitation"/>
+                                <field name="reject_button_color" widget="color" invisible="template_key != 'employee_invitation' or not show_reject_button" placeholder="#dc3545"/>
                                 <field name="send_confirmation" widget="boolean_toggle" invisible="template_key != 'employee_invitation'"/>
                                 
                                 <label for="link_expiry_value" string="Link Validity Limit" invisible="template_key == 'password_changed'"/>

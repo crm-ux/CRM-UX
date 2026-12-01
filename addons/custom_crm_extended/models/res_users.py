@@ -942,6 +942,9 @@ class ResUsers(models.Model):
     ], string='Invitation Status', default='new', tracking=True, copy=False)
     invitation_expires_at = fields.Datetime(string='Invitation Expires At', copy=False)
     reset_expires_at = fields.Datetime(string='Password Reset Expires At', copy=False)
+    active_invitation_token = fields.Char(string='Active Invitation Token', copy=False)
+    rejected_invitation_token = fields.Char(string='Last Rejected Invitation Token', copy=False)
+    active_reset_token = fields.Char(string='Active Reset Token', copy=False)
 
     def _notify_security_setting_update(self, subject, content, mail_values=None, **kwargs):
         """Replace Odoo's built-in 'Security Update: Password Changed' (Powered by Odoo) with white-labeled Template 3."""
@@ -1000,18 +1003,26 @@ class ResUsers(models.Model):
                     self.env['ir.config_parameter'].sudo().set_param('auth_signup.reset_password.validity.hours', str(hours))
 
                 from datetime import timedelta
+                import secrets
                 exp_at = fields.Datetime.now() + timedelta(hours=hours)
 
-                # 1. Generate standard signup token & URL on partner (avoid action='/web/signup' so Odoo doesn't append /odoo/action= redirect)
-                user.partner_id.signup_prepare()
-                signup_url = user.partner_id._get_signup_url_for_action()[user.partner_id.id]
+                # 1. Generate a strictly user-bound invitation token (no signup_email= so shared emails never collide)
+                inv_token = secrets.token_urlsafe(32)
+                if inv_token == user.rejected_invitation_token:
+                    inv_token = secrets.token_urlsafe(32)
+
+                db_name = self.env.cr.dbname
+                raw_signup = f"/web/signup?db={db_name}&token={inv_token}"
+                raw_reject = f"/web/invitation/reject?db={db_name}&token={inv_token}"
                 if tmpl:
-                    signup_url = tmpl._normalize_action_url(signup_url)
+                    signup_url = tmpl._normalize_action_url(raw_signup)
+                    reject_url = tmpl._normalize_action_url(raw_reject)
                 else:
-                    if not signup_url.startswith('http'):
-                        signup_url = f"{base_url}{signup_url}"
+                    signup_url = f"{base_url}{raw_signup}"
+                    reject_url = f"{base_url}{raw_reject}"
                     if '34.14.132.247' in signup_url and ':8070' not in signup_url:
                         signup_url = signup_url.replace('34.14.132.247', '34.14.132.247:8070')
+                        reject_url = reject_url.replace('34.14.132.247', '34.14.132.247:8070')
 
                 # 2. Send using Template 1 (with inline CID logo so Gmail never clips or blocks the image)
                 if tmpl:
@@ -1021,6 +1032,7 @@ class ResUsers(models.Model):
                         action_url=signup_url,
                         mail_server=mail_server,
                         raise_exception=True,
+                        reject_url=reject_url,
                     )
                 else:
                     company = user.company_id or self.env.company
@@ -1041,6 +1053,7 @@ class ResUsers(models.Model):
                 user.write({
                     'invitation_state': 'pending',
                     'invitation_expires_at': exp_at,
+                    'active_invitation_token': inv_token,
                 })
             except Exception as e:
                 import logging
@@ -1104,11 +1117,13 @@ class ResUsers(models.Model):
             return new_emp
 
     def action_reject_invitation(self):
-        """Mark user invitation as rejected, expire/invalidate their invitation link, and cleanly reload record."""
+        """Mark user invitation as rejected, expire/invalidate their invitation token immediately, and reload."""
         for user in self:
             user.write({
                 'invitation_state': 'rejected',
                 'invitation_expires_at': False,
+                'rejected_invitation_token': user.active_invitation_token or user.rejected_invitation_token,
+                'active_invitation_token': False,
             })
             # Safely cancel/clear partner signup state if supported by this Odoo version
             if user.partner_id:

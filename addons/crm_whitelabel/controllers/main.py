@@ -217,88 +217,168 @@ try:
     from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 
     class CustomAuthSignupHome(AuthSignupHome):
-        def _validate_link_state(self, qcontext, template_xml_id, is_reset=False):
-            """Enforce rejection and configured expiration limit before allowing signup/reset form or submission."""
-            if not qcontext.get('token'):
-                return None
-            login_val = (qcontext.get('login') or qcontext.get('user_real_login') or '').strip()
-            if not login_val:
-                return None
-            target_user = request.env['res.users'].sudo().search([('login', '=', login_val)], limit=1)
-            if not target_user:
-                return None
+        def _get_user_branding(self, target_user, template_key='employee_invitation'):
+            """Return (comp_name, logo_data_uri) for frontend activation/status pages matching Default Company."""
+            import base64
+            comp = (target_user.company_id if target_user else False) or request.env.company
+            comp_name = comp.name if comp else 'YantraConnect CRM'
+            logo_src = ''
+            tmpl = request.env['auth.email.template'].sudo().search([('template_key', '=', template_key)], limit=1)
+            if tmpl:
+                comp_name, logo_data = tmpl._resolve_branding(user=target_user)
+                logo_bytes, sub = tmpl._prepare_logo_image_bytes(logo_data)
+                if logo_bytes:
+                    logo_src = f"data:image/{sub};base64,{base64.b64encode(logo_bytes).decode('ascii')}"
+            elif comp and comp.with_context(bin_size=False).logo:
+                raw = comp.with_context(bin_size=False).logo
+                b64 = raw.decode('utf-8') if isinstance(raw, bytes) else str(raw)
+                logo_src = f"data:image/png;base64,{b64}"
+            return comp_name, logo_src
 
-            now = fields.Datetime.now()
-            if not is_reset:
-                if getattr(target_user, 'invitation_state', False) == 'rejected':
-                    qcontext.pop('token', None)
-                    qcontext['error'] = "This invitation has been rejected by the administrator and is no longer valid."
-                    return request.render(template_xml_id, qcontext)
-                exp_at = getattr(target_user, 'invitation_expires_at', False)
-                if exp_at and now > exp_at:
-                    qcontext.pop('token', None)
-                    qcontext['error'] = "This activation link has expired. Please contact your administrator to send a new invitation."
-                    return request.render(template_xml_id, qcontext)
+        def _render_status_page(self, target_user, title, message, alert_type='danger', template_key='employee_invitation'):
+            comp_name, logo_src = self._get_user_branding(target_user, template_key=template_key)
+            return request.render('crm_whitelabel.invitation_status_page', {
+                'comp_name': comp_name,
+                'logo_src': logo_src,
+                'title': title,
+                'message': message,
+                'alert_type': alert_type,
+            })
+
+        def _check_session_access(self, target_user, target_url, is_reset=False):
+            """Block non-admin logged-in users (e.g. Virat opening Dummy's link); allow Admin logout for testing."""
+            uid = request.session.uid
+            if not uid or uid == target_user.id:
+                return None
+            if uid in (1, 2) or request.env.user._is_admin():
+                from urllib.parse import quote_plus
+                return request.redirect(f"/web/session/logout?redirect={quote_plus(target_url)}")
+            if is_reset:
+                msg = f"Access Denied: This password reset link is strictly for User ID '{target_user.login}'. Another user cannot open or reset their password using this link."
             else:
-                exp_at = getattr(target_user, 'reset_expires_at', False)
-                if exp_at and now > exp_at:
-                    qcontext.pop('token', None)
-                    qcontext['error'] = "This password reset link has expired. Please request a new reset link."
-                    return request.render(template_xml_id, qcontext)
-            return None
+                msg = f"Access Denied: This invitation link belongs to User ID '{target_user.login}'. You cannot activate or reject another user's invitation."
+            return self._render_status_page(
+                target_user, title='Access Restricted', message=msg, alert_type='danger',
+                template_key='reset_password' if is_reset else 'employee_invitation',
+            )
 
         @http.route('/web/reset_password', type='http', auth='public', website=True, sitemap=False)
         def web_auth_reset_password(self, *args, **kw):
-            # If the user is currently logged into an account in this browser,
-            # Odoo security blocks them from accessing another user's reset token (403 Access Denied).
-            # Redirect through /web/session/logout to cleanly wipe the session cookie before loading the reset form.
-            token = kw.get('token') or request.params.get('token')
-            if request.session.uid and token:
-                db = kw.get('db') or request.params.get('db') or ''
-                from urllib.parse import quote_plus
-                target = f"/web/reset_password?token={token}"
-                if db:
-                    target += f"&db={db}"
-                return request.redirect(f"/web/session/logout?redirect={quote_plus(target)}")
+            import secrets
+            from urllib.parse import quote_plus
+            token = (kw.get('token') or request.params.get('token') or '').strip()
 
             try:
+                # CASE 1: Link opened or new password submitted with token
+                if token:
+                    target_user = request.env['res.users'].sudo().search([('active_reset_token', '=', token)], limit=1)
+                    if not target_user:
+                        return self._render_status_page(
+                            None, title='Invalid or Expired Link',
+                            message="This password reset link is invalid or has expired. Please request a new reset link.",
+                            alert_type='danger', template_key='reset_password',
+                        )
+
+                    db = (kw.get('db') or request.params.get('db') or request.env.cr.dbname or '').strip()
+                    target_url = f"/web/reset_password?db={db}&token={token}" if db else f"/web/reset_password?token={token}"
+                    session_block = self._check_session_access(target_user, target_url, is_reset=True)
+                    if session_block:
+                        return session_block
+
+                    # Check configured expiration
+                    exp_at = getattr(target_user, 'reset_expires_at', False)
+                    if exp_at and fields.Datetime.now() > exp_at:
+                        target_user.sudo().write({'active_reset_token': False, 'reset_expires_at': False})
+                        return self._render_status_page(
+                            target_user, title='Link Expired',
+                            message="This password reset link has expired. Please request a new reset link.",
+                            alert_type='danger', template_key='reset_password',
+                        )
+
+                    # Block any attempt to switch or submit another User ID (e.g. Virat on Dummy's link)
+                    submitted_login = (kw.get('login') or request.params.get('login') or '').strip()
+                    if submitted_login and submitted_login != target_user.login:
+                        return self._render_status_page(
+                            target_user, title='Access Restricted',
+                            message=f"Access Denied: This password reset link is strictly for User ID '{target_user.login}'. Another user cannot open or reset their password using this link.",
+                            alert_type='danger', template_key='reset_password',
+                        )
+
+                    try:
+                        qcontext = self.get_auth_signup_qcontext()
+                    except Exception:
+                        qcontext = {}
+                    qcontext.update({
+                        'token': token,
+                        'login': target_user.login,
+                        'name': target_user.login,
+                        'reset_password_enabled': True,
+                        'error': False,
+                        'message': False,
+                        'invalid_token': False,
+                    })
+
+                    if request.httprequest.method == 'POST':
+                        password = kw.get('password') or ''
+                        confirm_password = kw.get('confirm_password') or ''
+                        if not password or password != confirm_password:
+                            qcontext['error'] = "Passwords do not match. Please enter the same password twice."
+                            return request.render('auth_signup.signup', qcontext)
+                        try:
+                            target_user.sudo().write({
+                                'password': password,
+                                'reset_expires_at': False,
+                                'active_reset_token': False,
+                            })
+                        except Exception as pwd_err:
+                            qcontext['error'] = str(pwd_err)
+                            return request.render('auth_signup.signup', qcontext)
+
+                        msg = quote_plus("Password reset successfully! Please log in with your new password.")
+                        return request.redirect(f"/web/session/logout?redirect=/web/login%3Flogin%3D{quote_plus(target_user.login)}%26message%3D{msg}")
+
+                    return request.render('auth_signup.signup', qcontext)
+
                 qcontext = self.get_auth_signup_qcontext()
 
-                # CASE 1: Link opened or password submitted with token - verify configured expiration first
-                if qcontext.get('token'):
-                    blocked = self._validate_link_state(qcontext, 'auth_signup.reset_password', is_reset=True)
-                    if blocked:
-                        return blocked
-
-                # CASE 1B: Setting New Password (User clicked link from email, token is present)
-                if request.httprequest.method == 'POST' and qcontext.get('token'):
-                    login_val = (qcontext.get('login') or qcontext.get('user_real_login') or '').strip()
-                    self.do_signup(qcontext)
-                    if login_val:
-                        u_done = request.env['res.users'].sudo().search([('login', '=', login_val)], limit=1)
-                        if u_done and 'reset_expires_at' in u_done._fields:
-                            u_done.sudo().write({'reset_expires_at': False})
-                    from urllib.parse import quote_plus
-                    msg = quote_plus("Password reset successfully! Please log in with your new password.")
-                    return request.redirect(f"/web/session/logout?redirect=/web/login%3Fmessage%3D{msg}")
-
                 # CASE 2: Requesting Reset Email (Initial forgot password request, no token)
-                if request.httprequest.method == 'POST' and not qcontext.get('token'):
+                if request.httprequest.method == 'POST':
                     login_val = (kw.get('login') or qcontext.get('login') or '').strip()
-                    # Search by unique username (login) first, then fallback to email
                     user = request.env['res.users'].sudo().search([('login', '=', login_val)], limit=1)
                     if not user:
-                        user = request.env['res.users'].sudo().search([('email', '=', login_val)], limit=1)
-                    
+                        email_matches = request.env['res.users'].sudo().search([('email', '=', login_val)])
+                        if len(email_matches) > 1:
+                            qcontext['error'] = "Multiple accounts share this email address. Please enter your specific User ID to reset your password."
+                            return request.render('auth_signup.reset_password', qcontext)
+                        user = email_matches[:1]
+
                     if not user:
-                        qcontext['error'] = "No user found with this username."
+                        qcontext['error'] = "No account found with this User ID. Please verify your User ID or contact your administrator."
                         return request.render('auth_signup.reset_password', qcontext)
-                    
+
+                    inv_state = getattr(user, 'invitation_state', False)
+                    if inv_state == 'pending':
+                        qcontext['error'] = "Your account is pending activation. Please use the activation link sent in your invitation email first."
+                        return request.render('auth_signup.reset_password', qcontext)
+                    if inv_state == 'rejected':
+                        qcontext['error'] = "Your account invitation was rejected. Please contact your administrator for a new invitation."
+                        return request.render('auth_signup.reset_password', qcontext)
+                    if inv_state == 'new':
+                        request.env.cr.execute("SELECT COALESCE(password, '') FROM res_users WHERE id = %s", [user.id])
+                        row = request.env.cr.fetchone()
+                        if not row or not row[0]:
+                            qcontext['error'] = "Your account is not activated yet. Please use the activation link sent in your invitation email first."
+                            return request.render('auth_signup.reset_password', qcontext)
+
+                    if getattr(user, 'is_left_employee', False):
+                        qcontext['error'] = "This employee account is inactive. Please contact your system administrator."
+                        return request.render('auth_signup.reset_password', qcontext)
+
                     user_email = user.email or (user.partner_id and user.partner_id.email)
                     if not user_email or not user_email.strip():
                         qcontext['error'] = "No email address is linked to this account. Please contact your administrator to add your email."
                         return request.render('auth_signup.reset_password', qcontext)
-                    
+
                     # Check if dynamic Template 2 is configured
                     tmpl = request.env['auth.email.template'].sudo().search([('template_key', '=', 'reset_password')], limit=1)
                     hours = 24
@@ -307,24 +387,22 @@ try:
                         unit = tmpl.link_expiry_unit or 'hours'
                         hours = val * 24 if unit == 'days' else val
                         request.env['ir.config_parameter'].sudo().set_param('auth_signup.reset_password.validity.hours', str(hours))
-                    if 'reset_expires_at' in user._fields:
-                        user.sudo().write({'reset_expires_at': fields.Datetime.now() + timedelta(hours=hours)})
 
-                    # Prepare partner signup token specifically for password reset
-                    user.partner_id.signup_prepare(signup_type="reset")
-                    signup_urls = user.partner_id._get_signup_url_for_action()
-                    raw_url = signup_urls.get(user.partner_id.id, f"/web/reset_password?login={user.login}")
+                    reset_tok = secrets.token_urlsafe(32)
+                    reset_vals = {
+                        'reset_expires_at': fields.Datetime.now() + timedelta(hours=hours),
+                        'active_reset_token': reset_tok,
+                    }
+                    user.sudo().write({k: v for k, v in reset_vals.items() if k in user._fields})
 
-                    # Ensure the reset URL includes the exact host and port (e.g. :8070)
-                    base_url = request.httprequest.host_url.rstrip('/')
-                    if raw_url.startswith('http://') or raw_url.startswith('https://'):
-                        reset_url = raw_url
+                    raw_url = f"/web/reset_password?db={request.env.cr.dbname}&token={reset_tok}"
+                    if tmpl:
+                        reset_url = tmpl._normalize_action_url(raw_url)
                     else:
+                        base_url = request.httprequest.host_url.rstrip('/')
                         reset_url = f"{base_url}{raw_url}"
-
-                    # Test environment specific: If accessing via test IP, ensure port 8070 is attached
-                    if '34.14.132.247' in reset_url and ':8070' not in reset_url:
-                        reset_url = reset_url.replace('34.14.132.247', '34.14.132.247:8070')
+                        if '34.14.132.247' in reset_url and ':8070' not in reset_url:
+                            reset_url = reset_url.replace('34.14.132.247', '34.14.132.247:8070')
 
                     mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
                     try:
@@ -382,61 +460,137 @@ try:
                 qcontext['error'] = str(e)
                 return request.render('auth_signup.reset_password', qcontext)
 
+        def _resolve_invitation_user(self, token):
+            """Find invited user strictly by active_invitation_token; return (user, error_message, redirect_login)."""
+            if not token:
+                return False, "This invitation link is invalid, has expired, or was rejected. Please contact your administrator for a new invitation.", False
+            target_user = request.env['res.users'].sudo().search([('active_invitation_token', '=', token)], limit=1)
+            if not target_user:
+                return False, "This invitation link is invalid, has expired, or was rejected. Please contact your administrator for a new invitation.", False
+            if getattr(target_user, 'invitation_state', False) == 'confirmed':
+                return target_user, None, target_user.login
+            if getattr(target_user, 'invitation_state', False) == 'rejected':
+                return target_user, "This invitation link is invalid, has expired, or was rejected. Please contact your administrator for a new invitation.", False
+            exp_at = getattr(target_user, 'invitation_expires_at', False)
+            if exp_at and fields.Datetime.now() > exp_at:
+                target_user.sudo().write({'active_invitation_token': False, 'invitation_expires_at': False})
+                return target_user, "This activation link has expired. Please contact your administrator to send a new invitation.", False
+            return target_user, None, False
+
         @http.route('/web/signup', type='http', auth='public', website=True, sitemap=False)
         def web_auth_signup(self, *args, **kw):
-            token = kw.get('token') or request.params.get('token')
-            if request.session.uid and token:
-                db = kw.get('db') or request.params.get('db') or ''
-                from urllib.parse import quote_plus
-                target = f"/web/signup?token={token}"
-                if db:
-                    target += f"&db={db}"
-                return request.redirect(f"/web/session/logout?redirect={quote_plus(target)}")
+            from urllib.parse import quote_plus
+            token = (kw.get('token') or request.params.get('token') or '').strip()
+            if not token:
+                return request.redirect('/web/login')
 
-            qcontext = self.get_auth_signup_qcontext()
+            target_user, err_msg, already_login = self._resolve_invitation_user(token)
+            if target_user:
+                db = (kw.get('db') or request.params.get('db') or request.env.cr.dbname or '').strip()
+                target_url = f"/web/signup?db={db}&token={token}" if db else f"/web/signup?token={token}"
+                session_block = self._check_session_access(target_user, target_url, is_reset=False)
+                if session_block:
+                    return session_block
 
-            if qcontext.get('token'):
-                blocked = self._validate_link_state(qcontext, 'auth_signup.signup', is_reset=False)
-                if blocked:
-                    return blocked
+                # Block any attempt to tamper with or switch User ID (e.g. Virat on Dummy's invitation link)
+                submitted_login = (kw.get('login') or request.params.get('login') or '').strip()
+                if submitted_login and submitted_login != target_user.login:
+                    return self._render_status_page(
+                        target_user, title='Access Restricted',
+                        message=f"Access Denied: This invitation link belongs to User ID '{target_user.login}'. You cannot activate or reject another user's invitation.",
+                        alert_type='danger', template_key='employee_invitation',
+                    )
 
-            if request.httprequest.method == 'POST' and qcontext.get('token'):
-                # Ensure the login value stays fixed to the user's username
-                if qcontext.get('user_real_login'):
-                    qcontext['login'] = qcontext['user_real_login']
-                login_val = (qcontext.get('login') or '').strip()
+            if already_login:
+                msg = quote_plus("Your account is already activated. Please log in with your User ID and password.")
+                return request.redirect(f"/web/login?login={quote_plus(already_login)}&message={msg}")
 
+            comp_name, logo_src = self._get_user_branding(target_user, template_key='employee_invitation')
+            if err_msg or not target_user:
+                return request.render('crm_whitelabel.employee_activation_form', {
+                    'comp_name': comp_name,
+                    'logo_src': logo_src,
+                    'show_form': False,
+                    'error': err_msg or "This invitation link is invalid, has expired, or was rejected. Please contact your administrator for a new invitation.",
+                })
+
+            ctx = {
+                'comp_name': comp_name,
+                'logo_src': logo_src,
+                'show_form': True,
+                'token': token,
+                'db': kw.get('db') or request.params.get('db') or request.env.cr.dbname,
+                'user_login': target_user.login,
+                'error': False,
+            }
+
+            if request.httprequest.method == 'POST':
+                password = kw.get('password') or ''
+                confirm_password = kw.get('confirm_password') or ''
+                if not password or password != confirm_password:
+                    ctx['error'] = "Passwords do not match. Please enter the same password twice."
+                    return request.render('crm_whitelabel.employee_activation_form', ctx)
                 try:
-                    self.do_signup(qcontext)
-                    # Automatically mark user as confirmed (lookup by login since Odoo 19 does not store signup_token on res.partner)
-                    target_user = False
-                    if login_val:
-                        target_user = request.env['res.users'].sudo().search([('login', '=', login_val)], limit=1)
-                    if not target_user and request.env.user and not request.env.user._is_public():
-                        target_user = request.env.user.sudo()
-                    if target_user:
-                        vals_done = {'invitation_state': 'confirmed'}
-                        if 'invitation_expires_at' in target_user._fields:
-                            vals_done['invitation_expires_at'] = False
-                        target_user.write(vals_done)
+                    # Set password, mark Confirmed, invalidate token (Template 3 fires automatically; no auto employee created)
+                    target_user.sudo().write({
+                        'password': password,
+                        'invitation_state': 'confirmed',
+                        'invitation_expires_at': False,
+                        'active_invitation_token': False,
+                    })
+                except Exception as pwd_err:
+                    ctx['error'] = str(pwd_err)
+                    return request.render('crm_whitelabel.employee_activation_form', ctx)
 
-                        # Officially create the linked hr.employee profile NOW upon invitation acceptance & password setup
-                        # (Template 3 confirmation email is sent automatically by res.users._notify_security_setting_update)
-                        try:
-                            target_user.action_create_employee_for_user()
-                        except Exception as emp_err:
-                            import logging
-                            logging.getLogger(__name__).warning("Failed to create employee for confirmed user %s: %s", target_user.id, emp_err)
-                    from urllib.parse import quote_plus
-                    msg = quote_plus("Password reset successfully! Please log in with your new password.")
-                    return request.redirect(f"/web/session/logout?redirect=/web/login%3Fmessage%3D{msg}")
-                except Exception as e:
-                    import logging
-                    _logger = logging.getLogger(__name__)
-                    _logger.exception("Error in reset password do_signup: %s", e)
-                    qcontext['error'] = str(e)
-                    return request.render('auth_signup.signup', qcontext)
+                msg = quote_plus("Account activated successfully! Please log in with your User ID and password.")
+                return request.redirect(f"/web/session/logout?redirect=/web/login%3Flogin%3D{quote_plus(target_user.login)}%26message%3D{msg}")
 
-            return super(CustomAuthSignupHome, self).web_auth_signup(*args, **kw)
+            return request.render('crm_whitelabel.employee_activation_form', ctx)
+
+        @http.route('/web/invitation/reject', type='http', auth='public', website=True, sitemap=False)
+        def web_invitation_reject(self, *args, **kw):
+            token = (kw.get('token') or request.params.get('token') or '').strip()
+            target_user, err_msg, already_login = self._resolve_invitation_user(token)
+
+            if target_user:
+                db = (kw.get('db') or request.params.get('db') or request.env.cr.dbname or '').strip()
+                target_url = f"/web/invitation/reject?db={db}&token={token}" if db else f"/web/invitation/reject?token={token}"
+                session_block = self._check_session_access(target_user, target_url, is_reset=False)
+                if session_block:
+                    return session_block
+
+                req_login = (kw.get('login') or request.params.get('login') or '').strip()
+                if req_login and req_login != target_user.login:
+                    return self._render_status_page(
+                        target_user, title='Access Restricted',
+                        message=f"Access Denied: This invitation link belongs to User ID '{target_user.login}'. You cannot activate or reject another user's invitation.",
+                        alert_type='danger', template_key='employee_invitation',
+                    )
+
+            if already_login:
+                return self._render_status_page(
+                    target_user, title='Already Activated',
+                    message="Your account is already activated. Please log in with your User ID and password.",
+                    alert_type='info', template_key='employee_invitation',
+                )
+
+            if err_msg or not target_user:
+                return self._render_status_page(
+                    target_user, title='Invalid or Expired Link',
+                    message=err_msg or "This invitation link is invalid, has expired, or was rejected. Please contact your administrator for a new invitation.",
+                    alert_type='danger', template_key='employee_invitation',
+                )
+
+            target_user.sudo().write({
+                'invitation_state': 'rejected',
+                'invitation_expires_at': False,
+                'rejected_invitation_token': token,
+                'active_invitation_token': False,
+            })
+            return self._render_status_page(
+                target_user, title='Invitation Rejected',
+                message=f"Invitation Rejected: The invitation for User ID '{target_user.login}' has been declined and this link is no longer valid.",
+                alert_type='warning', template_key='employee_invitation',
+            )
 except Exception:
     pass

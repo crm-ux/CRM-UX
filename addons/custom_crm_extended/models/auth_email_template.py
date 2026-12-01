@@ -68,6 +68,11 @@ class AuthEmailTemplate(models.Model):
     button_label = fields.Char(string='Button Text')
     button_color = fields.Char(string='Button Color', default='#1a3d6e')
     
+    show_reject_button = fields.Boolean(string='Show Reject Button', default=True,
+                                        help='If enabled on Employee Invitation, displays a Reject Invitation button inside the email.')
+    reject_button_label = fields.Char(string='Reject Button Text', default='Reject Invitation')
+    reject_button_color = fields.Char(string='Reject Button Color', default='#dc3545')
+    
     footer_text = fields.Text(string='Footer Disclaimer / Contact Info')
     
     # Expiration Configuration (Client sets the limit manually in hours or days)
@@ -85,7 +90,8 @@ class AuthEmailTemplate(models.Model):
     preview_html = fields.Html(string='Live Email Preview', compute='_compute_preview_html', sanitize=False)
 
     @api.depends('name', 'subject', 'company_name', 'heading', 'body_text', 'show_user_id', 'user_id_label',
-                 'button_label', 'button_color', 'footer_text', 'custom_logo')
+                 'button_label', 'button_color', 'show_reject_button', 'reject_button_label',
+                 'reject_button_color', 'footer_text', 'custom_logo')
     def _compute_preview_html(self):
         for rec in self:
             active_comp_name, logo_data = rec._resolve_branding()
@@ -116,17 +122,8 @@ class AuthEmailTemplate(models.Model):
                 </div>
                 '''
 
-            # Action Button
-            btn_html = ''
-            if rec.button_label:
-                btn_color = rec.button_color or '#1a3d6e'
-                btn_html = f'''
-                <div style="text-align: center; margin: 26px 0;">
-                    <a href="javascript:void(0)" style="background: {btn_color}; color: #FFFFFF !important; text-decoration: none; padding: 13px 32px; border-radius: 6px; font-weight: 600; font-size: 14px; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                        {rec.button_label}
-                    </a>
-                </div>
-                '''
+            # Action Button(s)
+            btn_html = rec._build_action_buttons_html(action_url='javascript:void(0)', reject_url='javascript:void(0)')
 
             # Body lines formatted
             raw_body = (rec.body_text or '').replace('\n', '<br/>')
@@ -224,7 +221,30 @@ class AuthEmailTemplate(models.Model):
                 return raw_bytes, 'gif'
             return None, 'png'
 
-    def render_email_content(self, user, action_url='', use_cid=False):
+    def _build_action_buttons_html(self, action_url='', reject_url=''):
+        """Render the primary action button and optional Reject button for Employee Invitation."""
+        self.ensure_one()
+        buttons = []
+        if self.button_label and action_url:
+            btn_color = self.button_color or '#1a3d6e'
+            buttons.append(
+                f'<a href="{action_url}" style="background: {btn_color}; color: #FFFFFF !important; text-decoration: none; '
+                f'padding: 13px 28px; border-radius: 6px; font-weight: 600; font-size: 14px; display: inline-block; '
+                f'margin: 5px 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">{self.button_label}</a>'
+            )
+        if self.template_key == 'employee_invitation' and self.show_reject_button and reject_url:
+            rej_label = self.reject_button_label or 'Reject Invitation'
+            rej_color = self.reject_button_color or '#dc3545'
+            buttons.append(
+                f'<a href="{reject_url}" style="background: #FFFFFF; color: {rej_color} !important; border: 1.5px solid {rej_color}; '
+                f'text-decoration: none; padding: 11.5px 24px; border-radius: 6px; font-weight: 600; font-size: 14px; '
+                f'display: inline-block; margin: 5px 6px;">{rej_label}</a>'
+            )
+        if not buttons:
+            return ''
+        return f'<div style="text-align: center; margin: 26px 0;">{"".join(buttons)}</div>'
+
+    def render_email_content(self, user, action_url='', use_cid=False, reject_url=''):
         """Renders dynamic email subject and HTML body for a specific user and company."""
         self.ensure_one()
         comp_name, logo_data = self._resolve_branding(user=user)
@@ -251,17 +271,8 @@ class AuthEmailTemplate(models.Model):
             </div>
             '''
 
-        # Action Button
-        btn_html = ''
-        if self.button_label and action_url:
-            btn_color = self.button_color or '#1a3d6e'
-            btn_html = f'''
-            <div style="text-align: center; margin: 26px 0;">
-                <a href="{action_url}" style="background: {btn_color}; color: #FFFFFF !important; text-decoration: none; padding: 13px 32px; border-radius: 6px; font-weight: 600; font-size: 14px; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                    {self.button_label}
-                </a>
-            </div>
-            '''
+        # Action Button(s)
+        btn_html = self._build_action_buttons_html(action_url=action_url, reject_url=reject_url)
 
         raw_body = (self.body_text or '').replace('\n', '<br/>')
         raw_footer = (self.footer_text or '').replace('\n', '<br/>')
@@ -346,11 +357,12 @@ class AuthEmailTemplate(models.Model):
             url = url.replace('34.14.132.247', '34.14.132.247:8070')
         return url
 
-    def send_templated_email(self, user, recipient_email, action_url='', mail_server=None, raise_exception=True):
+    def send_templated_email(self, user, recipient_email, action_url='', mail_server=None, raise_exception=True, reject_url=''):
         """Send email via ir.mail_server with inline CID logo attachment so Gmail renders it cleanly without clipping."""
         self.ensure_one()
         action_url = self._normalize_action_url(action_url)
-        rendered = self.render_email_content(user=user, action_url=action_url, use_cid=True)
+        reject_url = self._normalize_action_url(reject_url)
+        rendered = self.render_email_content(user=user, action_url=action_url, use_cid=True, reject_url=reject_url)
         logo_bytes, img_subtype = self._prepare_logo_image_bytes(rendered.get('logo_data'))
 
         # If logo could not be converted to an inline image, replace cid tag with clean initial avatar
