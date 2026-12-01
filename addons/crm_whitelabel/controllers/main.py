@@ -384,6 +384,15 @@ try:
 
         @http.route('/web/signup', type='http', auth='public', website=True, sitemap=False)
         def web_auth_signup(self, *args, **kw):
+            token = kw.get('token') or request.params.get('token')
+            if request.session.uid and token:
+                db = kw.get('db') or request.params.get('db') or ''
+                from urllib.parse import quote_plus
+                target = f"/web/signup?token={token}"
+                if db:
+                    target += f"&db={db}"
+                return request.redirect(f"/web/session/logout?redirect={quote_plus(target)}")
+
             qcontext = self.get_auth_signup_qcontext()
 
             if qcontext.get('token'):
@@ -422,8 +431,7 @@ try:
                         tmpl3 = request.env['auth.email.template'].sudo().search([('template_key', '=', 'password_changed')], limit=1)
                         if tmpl3 and tmpl3.send_confirmation and target_user.email:
                             try:
-                                base_url = request.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
-                                login_url = f"{base_url}/web/login"
+                                login_url = tmpl3._normalize_action_url('/web/login')
                                 mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
                                 tmpl3.send_templated_email(
                                     user=target_user,

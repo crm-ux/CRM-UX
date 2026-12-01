@@ -319,9 +319,41 @@ class AuthEmailTemplate(models.Model):
             'logo_data': logo_data,
         }
 
+    def _normalize_action_url(self, action_url):
+        """Ensure email button URLs always include the active request host & port (e.g. :8070) so they never 404."""
+        if not action_url:
+            return ''
+        url = str(action_url).strip()
+        req_host_url = ''
+        try:
+            from odoo.http import request
+            if request and hasattr(request, 'httprequest') and request.httprequest:
+                req_host_url = (request.httprequest.host_url or '').rstrip('/')
+        except Exception:
+            req_host_url = ''
+
+        cfg_base = (self.env['ir.config_parameter'].sudo().get_param('web.base.url', '') or '').rstrip('/')
+        base_url = req_host_url or cfg_base
+
+        if url.startswith('http://') or url.startswith('https://'):
+            if req_host_url:
+                from urllib.parse import urlsplit, urlunsplit
+                parts = urlsplit(url)
+                req_parts = urlsplit(req_host_url)
+                url = urlunsplit((req_parts.scheme, req_parts.netloc, parts.path, parts.query, parts.fragment))
+        elif base_url:
+            if not url.startswith('/'):
+                url = '/' + url
+            url = f"{base_url}{url}"
+
+        if '34.14.132.247' in url and ':8070' not in url:
+            url = url.replace('34.14.132.247', '34.14.132.247:8070')
+        return url
+
     def send_templated_email(self, user, recipient_email, action_url='', mail_server=None, raise_exception=True):
         """Send email via ir.mail_server with inline CID logo attachment so Gmail renders it cleanly without clipping."""
         self.ensure_one()
+        action_url = self._normalize_action_url(action_url)
         rendered = self.render_email_content(user=user, action_url=action_url, use_cid=True)
         logo_bytes, img_subtype = self._prepare_logo_image_bytes(rendered.get('logo_data'))
 

@@ -976,13 +976,16 @@ class ResUsers(models.Model):
                 from datetime import timedelta
                 exp_at = fields.Datetime.now() + timedelta(hours=hours)
 
-                # 1. Generate standard signup token & URL on partner
+                # 1. Generate standard signup token & URL on partner (avoid action='/web/signup' so Odoo doesn't append /odoo/action= redirect)
                 user.partner_id.signup_prepare()
-                signup_url = user.partner_id._get_signup_url_for_action(action='/web/signup')[user.partner_id.id]
-
-                # Ensure base URL is attached
-                if not signup_url.startswith('http'):
-                    signup_url = f"{base_url}{signup_url}"
+                signup_url = user.partner_id._get_signup_url_for_action()[user.partner_id.id]
+                if tmpl:
+                    signup_url = tmpl._normalize_action_url(signup_url)
+                else:
+                    if not signup_url.startswith('http'):
+                        signup_url = f"{base_url}{signup_url}"
+                    if '34.14.132.247' in signup_url and ':8070' not in signup_url:
+                        signup_url = signup_url.replace('34.14.132.247', '34.14.132.247:8070')
 
                 # 2. Send using Template 1 (with inline CID logo so Gmail never clips or blocks the image)
                 if tmpl:
