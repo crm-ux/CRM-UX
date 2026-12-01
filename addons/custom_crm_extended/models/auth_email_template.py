@@ -1,6 +1,14 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
 import base64
+import io
+import logging
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.mime.image import MIMEImage
+from email.utils import formataddr, formatdate, make_msgid
+
+_logger = logging.getLogger(__name__)
 
 class AuthEmailTemplate(models.Model):
     _name = 'auth.email.template'
@@ -24,10 +32,11 @@ class AuthEmailTemplate(models.Model):
     display_logo = fields.Binary(string='Display Logo', compute='_compute_display_logo')
 
     def _compute_display_logo(self):
-        comp = self.env.company
+        comp = self.env.company.with_context(bin_size=False) if self.env.company else False
         c_logo = comp.logo if comp and comp.logo else False
         for rec in self:
-            rec.display_logo = rec.custom_logo or c_logo
+            rec_bin = rec.with_context(bin_size=False)
+            rec.display_logo = rec_bin.custom_logo or c_logo
 
     @api.model
     def web_search_read(self, domain=None, specification=None, offset=0, limit=None, order=None, count_limit=None):
@@ -41,17 +50,15 @@ class AuthEmailTemplate(models.Model):
         return super().web_search_read(domain=domain, specification=specification, offset=offset, limit=limit, order=order, count_limit=count_limit)
 
     def read(self, fields=None, load='_classic_read'):
-        """Ensure form view read delivers company name and logo even if database column was empty."""
+        """Ensure form view read shows active company name fallback without faking stored custom_logo."""
         res = super().read(fields=fields, load=load)
-        comp = self.env.company
+        comp = self.env.company.with_context(bin_size=False) if self.env.company else False
         if comp:
             for r in res:
                 if 'company_name' in r and not r.get('company_name'):
                     r['company_name'] = comp.name or ''
                 if 'display_logo' in r and not r.get('display_logo') and comp.logo:
                     r['display_logo'] = comp.logo
-                if 'custom_logo' in r and not r.get('custom_logo') and comp.logo:
-                    r['custom_logo'] = comp.logo
         return res
 
     # Content Fields
@@ -171,24 +178,67 @@ class AuthEmailTemplate(models.Model):
             '''
             rec.preview_html = html
 
-    def render_email_content(self, user, action_url=''):
+    def _resolve_branding(self, user=None):
+        """Resolve brand name & raw base64 logo matching the active CRM company (or user's company on public routes)."""
+        self.ensure_one()
+        rec_bin = self.with_context(bin_size=False)
+        env_company = self.env.company
+        user_company = user.company_id if user else False
+        # When triggered by an authenticated user/admin in CRM, prefer the currently selected company
+        if env_company and not self.env.user._is_public():
+            company = env_company or user_company
+        else:
+            company = user_company or env_company
+
+        comp_bin = company.with_context(bin_size=False) if company else False
+        comp_name = rec_bin.company_name or (comp_bin.name if comp_bin else 'CRM')
+        logo_data = rec_bin.custom_logo or (comp_bin and comp_bin.logo) or False
+        return comp_name, logo_data
+
+    def _prepare_logo_image_bytes(self, logo_data):
+        """Decode base64 logo and normalize/resize to lightweight PNG/JPEG so Gmail never clips or rejects it."""
+        if not logo_data:
+            return None, 'png'
+        try:
+            raw_bytes = base64.b64decode(logo_data)
+        except Exception:
+            return None, 'png'
+
+        # Normalize to PNG/JPEG and resize if oversized so email remains lightweight and universally rendered
+        try:
+            from PIL import Image
+            img = Image.open(io.BytesIO(raw_bytes))
+            if img.mode in ('RGBA', 'LA', 'P'):
+                img = img.convert('RGBA')
+            else:
+                img = img.convert('RGB')
+            max_w, max_h = 440, 120
+            if img.width > max_w or img.height > max_h:
+                img.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, format='PNG', optimize=True)
+            return buf.getvalue(), 'png'
+        except Exception:
+            # Fallback magic-byte check if PIL cannot decode (e.g. SVG)
+            if raw_bytes.startswith(b'\x89PNG'):
+                return raw_bytes, 'png'
+            if raw_bytes.startswith(b'\xff\xd8'):
+                return raw_bytes, 'jpeg'
+            if raw_bytes.startswith(b'GIF8'):
+                return raw_bytes, 'gif'
+            return None, 'png'
+
+    def render_email_content(self, user, action_url='', use_cid=False):
         """Renders dynamic email subject and HTML body for a specific user and company."""
         self.ensure_one()
-        company = user.company_id or self.env.company
-        comp_name = self.company_name or (company.name if company else 'CRM')
-        
-        # Base URL for logo and links
-        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
-        
-        # Logo HTML: Embed as base64 data URI so email clients (Gmail, Outlook) render it instantly without blocked external HTTP requests
-        logo_data = self.custom_logo or (company and company.logo)
+        comp_name, logo_data = self._resolve_branding(user=user)
+
         if logo_data:
-            if isinstance(logo_data, bytes):
-                logo_b64 = logo_data.decode('utf-8')
+            if use_cid:
+                logo_src = 'cid:company_logo'
             else:
-                logo_b64 = str(logo_data)
-            # Detect mime type or default to image/png
-            logo_src = f"data:image/png;base64,{logo_b64}"
+                logo_b64 = logo_data.decode('utf-8') if isinstance(logo_data, bytes) else str(logo_data)
+                logo_src = f"data:image/png;base64,{logo_b64}"
             logo_html = f'<img src="{logo_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{comp_name}"/>'
         else:
             logo_html = f'<div style="width: 50px; height: 50px; background: {self.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; line-height: 50px; margin: 0 auto;">{comp_name[:1]}</div>'
@@ -265,5 +315,56 @@ class AuthEmailTemplate(models.Model):
         return {
             'subject': subject,
             'body_html': body_html,
+            'comp_name': comp_name,
+            'logo_data': logo_data,
         }
+
+    def send_templated_email(self, user, recipient_email, action_url='', mail_server=None, raise_exception=True):
+        """Send email via ir.mail_server with inline CID logo attachment so Gmail renders it cleanly without clipping."""
+        self.ensure_one()
+        rendered = self.render_email_content(user=user, action_url=action_url, use_cid=True)
+        logo_bytes, img_subtype = self._prepare_logo_image_bytes(rendered.get('logo_data'))
+
+        # If logo could not be converted to an inline image, replace cid tag with clean initial avatar
+        body_html = rendered['body_html']
+        comp_name = rendered['comp_name']
+        if not logo_bytes and 'cid:company_logo' in body_html:
+            import re
+            avatar = f'<div style="width: 50px; height: 50px; background: {self.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-block; color: white; font-size: 24px; font-weight: bold; line-height: 50px; text-align: center; margin: 0 auto;">{comp_name[:1]}</div>'
+            body_html = re.sub(r'<img[^>]*cid:company_logo[^>]*>', avatar, body_html)
+
+        if not mail_server:
+            mail_server = self.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
+        user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
+        email_from = formataddr((comp_name, user_smtp))
+
+        msg = MIMEMultipart('related')
+        msg['Subject'] = rendered['subject']
+        msg['From'] = email_from
+        msg['To'] = recipient_email
+        msg['Reply-To'] = email_from
+        msg['Date'] = formatdate(localtime=True)
+        msg['Message-ID'] = make_msgid()
+
+        alt_part = MIMEMultipart('alternative')
+        alt_part.attach(MIMEText(body_html, 'html', 'utf-8'))
+        msg.attach(alt_part)
+
+        if logo_bytes:
+            img_part = MIMEImage(logo_bytes, _subtype=img_subtype)
+            img_part.add_header('Content-ID', '<company_logo>')
+            img_part.add_header('Content-Disposition', 'inline', filename=f'logo.{img_subtype}')
+            msg.attach(img_part)
+
+        try:
+            self.env['ir.mail_server'].sudo().send_email(
+                msg,
+                mail_server_id=mail_server.id if mail_server else False,
+            )
+        except Exception as err:
+            _logger.warning("Failed sending templated email (%s) to %s: %s", self.template_key, recipient_email, err)
+            if raise_exception:
+                raise
+            return False
+        return True
 

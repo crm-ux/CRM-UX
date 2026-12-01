@@ -978,33 +978,30 @@ class ResUsers(models.Model):
                 if not signup_url.startswith('http'):
                     signup_url = f"{base_url}{signup_url}"
 
-                # 2. Render dynamic content from Template 1 if available
-                company = user.company_id or self.env.company
-                comp_name = (tmpl and tmpl.company_name) or (company.name if company else 'CRM')
-                user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
-                email_from = f"{comp_name} <{user_smtp}>"
-
+                # 2. Send using Template 1 (with inline CID logo so Gmail never clips or blocks the image)
                 if tmpl:
-                    rendered = tmpl.render_email_content(user=user, action_url=signup_url)
-                    subject = rendered['subject']
-                    body_html = rendered['body_html']
+                    tmpl.send_templated_email(
+                        user=user,
+                        recipient_email=recipient_email,
+                        action_url=signup_url,
+                        mail_server=mail_server,
+                        raise_exception=True,
+                    )
                 else:
-                    subject = f"Welcome to {comp_name} - Set Your Password"
-                    body_html = f"<p>Hello {user.name},</p><p>Please use this link to set your password: <a href='{signup_url}'>Set Password</a></p>"
-
-                # 3. Direct Mail Sending - Exact same robust pipeline as Password Reset
-                mail_values = {
-                    'subject': subject,
-                    'body_html': body_html,
-                    'email_to': recipient_email,
-                    'email_from': email_from,
-                    'auto_delete': True,
-                }
-                if mail_server:
-                    mail_values['mail_server_id'] = mail_server.id
-
-                mail = self.env['mail.mail'].sudo().create(mail_values)
-                mail.send(raise_exception=True)
+                    company = self.env.company or user.company_id
+                    comp_name = company.name if company else 'CRM'
+                    user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
+                    mail_values = {
+                        'subject': f"Welcome to {comp_name} - Set Your Password",
+                        'body_html': f"<p>Hello {user.name},</p><p>Please use this link to set your password: <a href='{signup_url}'>Set Password</a></p>",
+                        'email_to': recipient_email,
+                        'email_from': f"{comp_name} <{user_smtp}>",
+                        'auto_delete': True,
+                    }
+                    if mail_server:
+                        mail_values['mail_server_id'] = mail_server.id
+                    mail = self.env['mail.mail'].sudo().create(mail_values)
+                    mail.send(raise_exception=True)
 
                 user.write({'invitation_state': 'pending'})
             except Exception as e:

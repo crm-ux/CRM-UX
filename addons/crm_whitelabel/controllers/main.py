@@ -281,46 +281,41 @@ try:
                     if '34.14.132.247' in reset_url and ':8070' not in reset_url:
                         reset_url = reset_url.replace('34.14.132.247', '34.14.132.247:8070')
 
-                    # Check if dynamic Template 2 is configured
-                    tmpl = request.env['auth.email.template'].sudo().search([('template_key', '=', 'reset_password')], limit=1)
-                    company = user.company_id or request.env.company
-                    comp_name = (tmpl and tmpl.company_name) or (company.name if company else "CRM")
-
-                    if tmpl:
-                        rendered = tmpl.render_email_content(user=user, action_url=reset_url)
-                        subject = rendered['subject']
-                        body_html = rendered['body_html']
-                    else:
-                        subject = f"Password Reset Instructions - {comp_name}"
-                        body_html = f"""
-                        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 30px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;">
-                            <h2 style="color: #1a3d6e; margin: 0 0 15px 0;">{comp_name}</h2>
-                            <p style="color: #1E293B; font-size: 14px;">Hello <strong>{user.name}</strong>,</p>
-                            <p style="color: #475569; font-size: 14px;">A password reset was requested for your CRM account. Click the button below:</p>
-                            <div style="text-align: center; margin: 30px 0;">
-                                <a href="{reset_url}" style="background: #1a3d6e; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">Reset Password</a>
-                            </div>
-                            <p style="color: #64748B; font-size: 12px;">If you did not request a password reset, you can safely ignore this email.</p>
-                        </div>
-                        """
-                    
                     mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
-                    user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
-                    email_from = f"{company_name} <{user_smtp}>"
-
-                    mail_values = {
-                        'subject': f"Password Reset Instructions - {company_name}",
-                        'body_html': body_html,
-                        'email_to': user_email,
-                        'email_from': email_from,
-                        'auto_delete': True,
-                    }
-                    if mail_server:
-                        mail_values['mail_server_id'] = mail_server.id
-
                     try:
-                        mail = request.env['mail.mail'].sudo().create(mail_values)
-                        mail.send(raise_exception=True)
+                        if tmpl:
+                            tmpl.send_templated_email(
+                                user=user,
+                                recipient_email=user_email,
+                                action_url=reset_url,
+                                mail_server=mail_server,
+                                raise_exception=True,
+                            )
+                        else:
+                            company = user.company_id or request.env.company
+                            comp_name = company.name if company else "CRM"
+                            user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
+                            mail_values = {
+                                'subject': f"Password Reset Instructions - {comp_name}",
+                                'body_html': f"""
+                                <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 30px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;">
+                                    <h2 style="color: #1a3d6e; margin: 0 0 15px 0;">{comp_name}</h2>
+                                    <p style="color: #1E293B; font-size: 14px;">Hello <strong>{user.name}</strong>,</p>
+                                    <p style="color: #475569; font-size: 14px;">A password reset was requested for your CRM account. Click the button below:</p>
+                                    <div style="text-align: center; margin: 30px 0;">
+                                        <a href="{reset_url}" style="background: #1a3d6e; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">Reset Password</a>
+                                    </div>
+                                    <p style="color: #64748B; font-size: 12px;">If you did not request a password reset, you can safely ignore this email.</p>
+                                </div>
+                                """,
+                                'email_to': user_email,
+                                'email_from': f"{comp_name} <{user_smtp}>",
+                                'auto_delete': True,
+                            }
+                            if mail_server:
+                                mail_values['mail_server_id'] = mail_server.id
+                            mail = request.env['mail.mail'].sudo().create(mail_values)
+                            mail.send(raise_exception=True)
                         qcontext['message'] = f"A password reset link has been sent to {user_email}. Please check your inbox or spam folder."
                         return request.render('auth_signup.reset_password', qcontext)
                     except Exception as mail_err:
@@ -374,23 +369,14 @@ try:
                                 try:
                                     base_url = request.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
                                     login_url = f"{base_url}/web/login"
-                                    rendered3 = tmpl3.render_email_content(user=target_user, action_url=login_url)
                                     mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
-                                    user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
-                                    company = target_user.company_id or request.env.company
-                                    comp_name = tmpl3.company_name or (company.name if company else 'CRM')
-                                    
-                                    mail_vals3 = {
-                                        'subject': rendered3['subject'],
-                                        'body_html': rendered3['body_html'],
-                                        'email_to': target_user.email,
-                                        'email_from': f"{comp_name} <{user_smtp}>",
-                                        'auto_delete': True,
-                                    }
-                                    if mail_server:
-                                        mail_vals3['mail_server_id'] = mail_server.id
-                                    m3 = request.env['mail.mail'].sudo().create(mail_vals3)
-                                    m3.send(raise_exception=False)
+                                    tmpl3.send_templated_email(
+                                        user=target_user,
+                                        recipient_email=target_user.email,
+                                        action_url=login_url,
+                                        mail_server=mail_server,
+                                        raise_exception=False,
+                                    )
                                 except Exception as err:
                                     import logging
                                     logging.getLogger(__name__).warning("Failed to send password changed confirmation: %s", err)
