@@ -537,6 +537,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
         # Collect notes per product line
         note_map = {}
         prev_product_line = None
+        annexure_tables_pdf = []
         for line in order_lines_pdf:
             if line.display_type in ('line_note', 'note', 'line_section', 'section'):
                 if prev_product_line is not None:
@@ -570,6 +571,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
                 '<th style="width:12%;padding:6px 4px;text-align:right;border:1px solid #000;background:#D9E1F2;color:#000;font-size:10px;white-space:nowrap;">Amount</th>'
             )
 
+        annexure_tables_pdf = []
         for line in order_lines_pdf:
             if line.display_type:
                 continue
@@ -690,13 +692,8 @@ class SaleQuotePreviewWizard(models.TransientModel):
                 else:
                     sub_table_styled = table_html
 
-                colspan_val = 6 if has_discount_pdf else 5
-                rows += (
-                    '<tr style="page-break-inside:auto;">'
-                    '<td style="border:1px solid #000;background:#ffffff;"></td>'
-                    '<td colspan="%d" style="padding:6px 10px 6px 10px;border:1px solid #000;background:#FAFCFE;vertical-align:top;width:93%% !important;page-break-inside:auto;">%s</td>'
-                    '</tr>'
-                ) % (colspan_val, sub_table_styled)
+                prod_title = line.x_product_name or line.product_id.product_tmpl_id.with_context(lang='en_US').name or 'Product'
+                annexure_tables_pdf.append((prod_title, sub_table_styled))
 
         # Overall discount totals
         totals_html = '<p style="margin:4px 0;">Gross Total Amount INR: <b>%s</b></p>' % int(order.amount_untaxed)
@@ -794,8 +791,18 @@ class SaleQuotePreviewWizard(models.TransientModel):
             closing_html += '<img src="data:image/jpeg;base64,%s" style="max-width:350px;max-height:180px;display:block;margin-bottom:8px;"/>' % sig_b64
         closing_html += '</div>'
 
+        annexure_html = ''
+        if annexure_tables_pdf:
+            annexure_html = '<div style="page-break-before:always;padding-top:10px;font-family:Calibri,sans-serif;">'
+            for t_idx, (t_name, t_html) in enumerate(annexure_tables_pdf, 1):
+                annexure_html += (
+                    '<p style="font-weight:bold;font-size:12px;margin:14px 0 6px 0;color:#0F172A;">%d. %s</p>%s'
+                    % (t_idx, t_name, t_html)
+                )
+            annexure_html += '</div>'
+
         css_reset = '<style>a{text-decoration:none!important;color:inherit!important;color:#000!important;}a:link,a:visited,a:hover{text-decoration:none!important;border-bottom:none!important;}header,.header,div.header{border:none!important;border-top:none!important;border-bottom:none!important;box-shadow:none!important;}</style>'
-        full_html = css_reset + intro_html + img_html + tech_html + table_html + terms_html + closing_html
+        full_html = css_reset + intro_html + img_html + tech_html + table_html + terms_html + closing_html + annexure_html
         self.sudo().write({'document_html': Markup(full_html)})
         import logging
         logging.getLogger(__name__).warning("REBUILD OK - len:%s has_quotation:%s", len(full_html), 'QUOTATION' in full_html)
@@ -1299,6 +1306,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
         header_trPr.append(OxmlElement('w:tblHeader'))
         header_trPr.append(OxmlElement('w:cantSplit'))
 
+        annexure_tables_docx = []
         for idx, line in enumerate(order_lines, 1):
             row = table.add_row()
             row_trPr = row._tr.get_or_add_trPr()
@@ -1471,94 +1479,8 @@ class SaleQuotePreviewWizard(models.TransientModel):
                     docx_table_html = t_match.group(0)
 
             if docx_table_html:
-                sub_row = table.add_row()
-                # Do NOT add w:cantSplit to sub_row so it can split and continue naturally across pages
-                sub_cells = sub_row.cells
-                ncols = len(headers)
-
-                # Col 0 (SR): empty
-                format_cell(sub_cells[0], col_dxa[0], col_widths[0], top=30, bottom=30, left=20, right=20, nowrap=True)
-                p0 = sub_cells[0].paragraphs[0]
-                p0.text = ''
-
-                # Merge cells 1 to ncols - 1 natively so gridSpan covers all remaining columns
-                merged_cell = sub_cells[1]
-                for ci in range(2, ncols):
-                    merged_cell = merged_cell.merge(sub_cells[ci])
-
-                avail_dxa = sum(col_dxa[1:])
-                # Leave equal small gap on left and right (left=40 dxa ~ 2pt, right=40 dxa ~ 2pt)
-                table_dxa = avail_dxa - 80
-                format_cell(merged_cell, avail_dxa, _Inches(avail_dxa / 1440.0), top=30, bottom=30, left=40, right=40, nowrap=False)
-
-                try:
-                    from bs4 import BeautifulSoup
-                    soup_t = BeautifulSoup(docx_table_html, 'html.parser')
-                    tbl_tag = soup_t.find('table')
-                    if tbl_tag:
-                        tr_tags = tbl_tag.find_all('tr')
-                        if tr_tags:
-                            n_cols = max(len(tr.find_all(['td', 'th'])) for tr in tr_tags)
-                            if n_cols > 0:
-                                nest_t = merged_cell.add_table(rows=len(tr_tags), cols=n_cols)
-                                nest_t.style = 'Table Grid'
-                                nest_t.autofit = False
-
-                                # Force nested table width with matching margin on right
-                                tblPr = nest_t._tbl.tblPr
-                                for existing_w in tblPr.findall(_qnm('w:tblW')):
-                                    tblPr.remove(existing_w)
-                                tblW = _OEM('w:tblW')
-                                tblW.set(_qnm('w:w'), str(table_dxa))
-                                tblW.set(_qnm('w:type'), 'dxa')
-                                tblPr.append(tblW)
-
-                                # Column widths: 30%/70% for 2-column tables, even split for others
-                                col_widths_dxa = []
-                                if n_cols == 2:
-                                    w0 = int(table_dxa * 0.30)
-                                    col_widths_dxa = [w0, table_dxa - w0]
-                                else:
-                                    eq_w = table_dxa // n_cols
-                                    col_widths_dxa = [eq_w] * n_cols
-
-                                tblGrid = nest_t._tbl.tblGrid
-                                for existing_gc in tblGrid.findall(_qnm('w:gridCol')):
-                                    tblGrid.remove(existing_gc)
-                                for c_w in col_widths_dxa:
-                                    gc = _OEM('w:gridCol')
-                                    gc.set(_qnm('w:w'), str(c_w))
-                                    tblGrid.append(gc)
-
-                                for r_i, tr_el in enumerate(tr_tags):
-                                    nest_row = nest_t.rows[r_i]
-                                    nest_r_trPr = nest_row._tr.get_or_add_trPr()
-                                    nest_r_trPr.append(OxmlElement('w:cantSplit'))
-                                    cell_els = tr_el.find_all(['td', 'th'])
-                                    for c_i, c_el in enumerate(cell_els):
-                                        if c_i < n_cols:
-                                            w_c = nest_row.cells[c_i]
-                                            c_w = col_widths_dxa[c_i]
-                                            format_cell(w_c, c_w, _Inches(c_w / 1440.0), top=18, bottom=18, left=30, right=30, nowrap=False)
-                                            if c_el.name == 'th' or (n_cols == 2 and c_i == 0):
-                                                shd = _OEM('w:shd')
-                                                shd.set(_qnm('w:val'), 'clear')
-                                                shd.set(_qnm('w:color'), 'auto')
-                                                shd.set(_qnm('w:fill'), 'F8FAFC')
-                                                w_c._tc.get_or_add_tcPr().append(shd)
-                                            p_w = w_c.paragraphs[0]
-                                            p_w.text = ''
-                                            p_w.paragraph_format.space_before = Pt(1)
-                                            p_w.paragraph_format.space_after = Pt(1)
-                                            p_w.paragraph_format.line_spacing = 1.0
-                                            run_w = p_w.add_run(c_el.get_text().strip())
-                                            run_w.font.name = 'Calibri'
-                                            run_w.font.size = Pt(9.5)
-                                            if c_el.name == 'th' or (n_cols == 2 and c_i == 0) or c_el.find('b') or c_el.find('strong'):
-                                                run_w.bold = True
-                except Exception as _err_tbl:
-                    import logging
-                    logging.getLogger(__name__).warning("DOCX nested table render error: %s", _err_tbl)
+                prod_title_d = line.x_product_name or line.product_id.product_tmpl_id.with_context(lang='en_US').name or 'Product'
+                annexure_tables_docx.append((prod_title_d, docx_table_html))
 
         # Totals below table - clean dedicated right-aligned table so main table grid is never distorted
         untaxed = order.amount_untaxed
@@ -1689,6 +1611,88 @@ class SaleQuotePreviewWizard(models.TransientModel):
             sig_data = self.signature_photo if isinstance(self.signature_photo, bytes) else self.signature_photo.encode() if isinstance(self.signature_photo, str) else self.signature_photo
             sig_bytes = base64.b64decode(sig_data)
             doc.add_picture(io.BytesIO(sig_bytes), width=Inches(3.6))
+
+        # ── Product Internal Note Tables (outside quotation table, starting on a new page, flowing continuously) ──
+        if annexure_tables_docx:
+            from docx.oxml import OxmlElement as _OEM_a
+            from docx.oxml.ns import qn as _qnm_a
+            from docx.shared import Inches as _Inches_a
+            doc.add_page_break()
+            full_dxa = sum(col_dxa)
+            for t_idx, (t_name, t_html) in enumerate(annexure_tables_docx, 1):
+                p_hdr = doc.add_paragraph()
+                p_hdr.paragraph_format.space_before = Pt(10 if t_idx > 1 else 0)
+                p_hdr.paragraph_format.space_after = Pt(4)
+                p_hdr.paragraph_format.keep_with_next = True
+                r_hdr = p_hdr.add_run(f"{t_idx}. {t_name}")
+                r_hdr.bold = True
+                r_hdr.font.name = 'Calibri'
+                r_hdr.font.size = Pt(11)
+                try:
+                    from bs4 import BeautifulSoup
+                    soup_t = BeautifulSoup(t_html, 'html.parser')
+                    tbl_tag = soup_t.find('table')
+                    if tbl_tag:
+                        tr_tags = tbl_tag.find_all('tr')
+                        if tr_tags:
+                            n_cols = max(len(tr.find_all(['td', 'th'])) for tr in tr_tags)
+                            if n_cols > 0:
+                                spec_t = doc.add_table(rows=len(tr_tags), cols=n_cols)
+                                spec_t.style = 'Table Grid'
+                                spec_t.autofit = False
+
+                                tblPr = spec_t._tbl.tblPr
+                                for existing_w in tblPr.findall(_qnm_a('w:tblW')):
+                                    tblPr.remove(existing_w)
+                                tblW = _OEM_a('w:tblW')
+                                tblW.set(_qnm_a('w:w'), str(full_dxa))
+                                tblW.set(_qnm_a('w:type'), 'dxa')
+                                tblPr.append(tblW)
+
+                                if n_cols == 2:
+                                    w0 = int(full_dxa * 0.30)
+                                    col_widths_dxa = [w0, full_dxa - w0]
+                                else:
+                                    eq_w = full_dxa // n_cols
+                                    col_widths_dxa = [eq_w] * n_cols
+
+                                tblGrid = spec_t._tbl.tblGrid
+                                for existing_gc in tblGrid.findall(_qnm_a('w:gridCol')):
+                                    tblGrid.remove(existing_gc)
+                                for c_w in col_widths_dxa:
+                                    gc = _OEM_a('w:gridCol')
+                                    gc.set(_qnm_a('w:w'), str(c_w))
+                                    tblGrid.append(gc)
+
+                                for r_i, tr_el in enumerate(tr_tags):
+                                    s_row = spec_t.rows[r_i]
+                                    s_row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+                                    cell_els = tr_el.find_all(['td', 'th'])
+                                    for c_i, c_el in enumerate(cell_els):
+                                        if c_i < n_cols:
+                                            w_c = s_row.cells[c_i]
+                                            c_w = col_widths_dxa[c_i]
+                                            format_cell(w_c, c_w, _Inches_a(c_w / 1440.0), top=25, bottom=25, left=40, right=40, nowrap=False)
+                                            if c_el.name == 'th' or (n_cols == 2 and c_i == 0):
+                                                shd = _OEM_a('w:shd')
+                                                shd.set(_qnm_a('w:val'), 'clear')
+                                                shd.set(_qnm_a('w:color'), 'auto')
+                                                shd.set(_qnm_a('w:fill'), 'F8FAFC')
+                                                w_c._tc.get_or_add_tcPr().append(shd)
+                                            p_w = w_c.paragraphs[0]
+                                            p_w.text = ''
+                                            p_w.paragraph_format.space_before = Pt(1)
+                                            p_w.paragraph_format.space_after = Pt(1)
+                                            p_w.paragraph_format.line_spacing = 1.0
+                                            run_w = p_w.add_run(c_el.get_text().strip())
+                                            run_w.font.name = 'Calibri'
+                                            run_w.font.size = Pt(10)
+                                            if c_el.name == 'th' or (n_cols == 2 and c_i == 0) or c_el.find('b') or c_el.find('strong'):
+                                                run_w.bold = True
+                except Exception as _err_tbl:
+                    import logging
+                    logging.getLogger(__name__).warning("DOCX annexure table render error: %s", _err_tbl)
+
         # Save
         buf = io.BytesIO()
         doc.save(buf)
