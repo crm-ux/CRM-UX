@@ -49,18 +49,6 @@ class AuthEmailTemplate(models.Model):
             pass
         return super().web_search_read(domain=domain, specification=specification, offset=offset, limit=limit, order=order, count_limit=count_limit)
 
-    def read(self, fields=None, load='_classic_read'):
-        """Ensure form view read shows active company name fallback without faking stored custom_logo."""
-        res = super().read(fields=fields, load=load)
-        comp = self.env.company.with_context(bin_size=False) if self.env.company else False
-        if comp:
-            for r in res:
-                if 'company_name' in r and not r.get('company_name'):
-                    r['company_name'] = comp.name or ''
-                if 'display_logo' in r and not r.get('display_logo') and comp.logo:
-                    r['display_logo'] = comp.logo
-        return res
-
     # Content Fields
     heading = fields.Char(string='Email Heading / Title', required=True)
     body_text = fields.Text(string='Email Message / Body Text', required=True)

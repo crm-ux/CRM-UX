@@ -943,6 +943,32 @@ class ResUsers(models.Model):
     invitation_expires_at = fields.Datetime(string='Invitation Expires At', copy=False)
     reset_expires_at = fields.Datetime(string='Password Reset Expires At', copy=False)
 
+    def _notify_security_setting_update(self, subject, content, mail_values=None, **kwargs):
+        """Replace Odoo's built-in 'Security Update: Password Changed' (Powered by Odoo) with white-labeled Template 3."""
+        subj_str = str(subject or '')
+        cont_str = str(content or '')
+        if (
+            'Password Changed' in subj_str
+            or 'password has been updated' in cont_str
+            or subj_str == str(_("Security Update: Password Changed"))
+        ):
+            tmpl3 = self.env['auth.email.template'].sudo().search([('template_key', '=', 'password_changed')], limit=1)
+            if tmpl3:
+                if tmpl3.send_confirmation:
+                    mail_server = self.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
+                    for user in self:
+                        recipient_email = user.email or user.partner_id.email or (user.login if '@' in (user.login or '') else False)
+                        if recipient_email:
+                            tmpl3.send_templated_email(
+                                user=user,
+                                recipient_email=recipient_email,
+                                action_url='/web/login',
+                                mail_server=mail_server,
+                                raise_exception=False,
+                            )
+                return
+        return super()._notify_security_setting_update(subject, content, mail_values=mail_values, **kwargs)
+
     def action_reset_password(self):
         """Send an invitation / activation email using Template 1 (auth.email.template) with friendly toast and error catch."""
         tmpl = self.env['auth.email.template'].sudo().search([('template_key', '=', 'employee_invitation')], limit=1)

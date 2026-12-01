@@ -421,28 +421,12 @@ try:
                         target_user.write(vals_done)
 
                         # Officially create the linked hr.employee profile NOW upon invitation acceptance & password setup
+                        # (Template 3 confirmation email is sent automatically by res.users._notify_security_setting_update)
                         try:
                             target_user.action_create_employee_for_user()
                         except Exception as emp_err:
                             import logging
                             logging.getLogger(__name__).warning("Failed to create employee for confirmed user %s: %s", target_user.id, emp_err)
-
-                        # Send Template 3 (Password Changed / Account Confirmed) if enabled
-                        tmpl3 = request.env['auth.email.template'].sudo().search([('template_key', '=', 'password_changed')], limit=1)
-                        if tmpl3 and tmpl3.send_confirmation and target_user.email:
-                            try:
-                                login_url = tmpl3._normalize_action_url('/web/login')
-                                mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
-                                tmpl3.send_templated_email(
-                                    user=target_user,
-                                    recipient_email=target_user.email,
-                                    action_url=login_url,
-                                    mail_server=mail_server,
-                                    raise_exception=False,
-                                )
-                            except Exception as err:
-                                import logging
-                                logging.getLogger(__name__).warning("Failed to send password changed confirmation: %s", err)
                     from urllib.parse import quote_plus
                     msg = quote_plus("Password reset successfully! Please log in with your new password.")
                     return request.redirect(f"/web/session/logout?redirect=/web/login%3Fmessage%3D{msg}")
