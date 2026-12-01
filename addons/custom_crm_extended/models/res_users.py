@@ -965,7 +965,7 @@ class ResUsers(models.Model):
                             tmpl3.send_templated_email(
                                 user=user,
                                 recipient_email=recipient_email,
-                                action_url='/web/login',
+                                action_url='/web/session/logout?redirect=/web/login',
                                 mail_server=mail_server,
                                 raise_exception=False,
                             )
