@@ -47,7 +47,7 @@
                             <div class="col-md-8">
                                 <group>
                                     <field name="subject" placeholder="Enter subject seen by recipient..."/>
-                                    <field name="company_name" placeholder="Enter company name (e.g. Ultrawin Technologies)..."/>
+                                    <field name="company_name" placeholder="Auto-fetched from User's Default Company (or enter custom override)..."/>
                                 </group>
                             </div>
                             <!-- Right: Company Logo Box (Always visible and clickable to change/upload) -->
@@ -57,7 +57,7 @@
                                 <field name="custom_logo" widget="image" class="oe_avatar"
                                        options="{'preview_image': 'display_logo', 'size': [180, 80]}"/>
                                 <div class="text-muted small mt-1">
-                                    <i class="fa fa-camera me-1"/> Click image to upload / change logo.
+                                    <i class="fa fa-camera me-1"/> Leave empty to auto-fetch Default Company logo, or click to override.
                                 </div>
                             </div>
                         </div>

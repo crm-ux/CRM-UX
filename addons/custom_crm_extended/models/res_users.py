@@ -1023,7 +1023,7 @@ class ResUsers(models.Model):
                         raise_exception=True,
                     )
                 else:
-                    company = self.env.company or user.company_id
+                    company = user.company_id or self.env.company
                     comp_name = company.name if company else 'CRM'
                     user_smtp = mail_server.smtp_user if mail_server and mail_server.smtp_user else 'crm@yantradynamics.in'
                     mail_values = {

@@ -31,12 +31,20 @@ class AuthEmailTemplate(models.Model):
     custom_logo = fields.Binary(string='Company Logo / Header Image', attachment=True)
     display_logo = fields.Binary(string='Display Logo', compute='_compute_display_logo')
 
+    def _get_custom_logo_data(self):
+        """Return raw base64 custom_logo bytes/str, resolving _origin if Odoo passes human_size during onchange."""
+        self.ensure_one()
+        logo_data = self.with_context(bin_size=False).custom_logo
+        if logo_data and ((isinstance(logo_data, bytes) and b' ' in logo_data) or (isinstance(logo_data, str) and ' ' in logo_data)):
+            logo_data = self._origin.with_context(bin_size=False).custom_logo if self._origin else False
+        return logo_data
+
+    @api.depends('custom_logo')
     def _compute_display_logo(self):
         comp = self.env.company.with_context(bin_size=False) if self.env.company else False
         c_logo = comp.logo if comp and comp.logo else False
         for rec in self:
-            rec_bin = rec.with_context(bin_size=False)
-            rec.display_logo = rec_bin.custom_logo or c_logo
+            rec.display_logo = rec._get_custom_logo_data() or c_logo
 
     @api.model
     def web_search_read(self, domain=None, specification=None, offset=0, limit=None, order=None, count_limit=None):
@@ -168,23 +176,17 @@ class AuthEmailTemplate(models.Model):
             rec.preview_html = html
 
     def _resolve_branding(self, user=None):
-        """Resolve brand name & raw base64 logo matching the active CRM company (or user's company on public routes)."""
+        """Resolve brand name & raw base64 logo from template override or user's Default Company (user.company_id)."""
         self.ensure_one()
         rec_bin = self.with_context(bin_size=False)
         env_company = self.env.company
         user_company = user.company_id if user else False
-        # When triggered by an authenticated user/admin in CRM, prefer the currently selected company
-        if env_company and not self.env.user._is_public():
-            company = env_company or user_company
-        else:
-            company = user_company or env_company
+        # Always use the target user's Default Company (User form) first; fall back to active company in live preview
+        company = user_company or env_company
 
         comp_bin = company.with_context(bin_size=False) if company else False
         comp_name = rec_bin.company_name or (comp_bin.name if comp_bin else 'CRM')
-        logo_data = rec_bin.custom_logo
-        # During live onchange, Odoo may pass human_size (e.g. '12.5 Kb') with spaces instead of base64; read from _origin
-        if logo_data and ((isinstance(logo_data, bytes) and b' ' in logo_data) or (isinstance(logo_data, str) and ' ' in logo_data)):
-            logo_data = self._origin.with_context(bin_size=False).custom_logo if self._origin else False
+        logo_data = self._get_custom_logo_data()
         if not logo_data:
             logo_data = (comp_bin and comp_bin.logo) or False
         return comp_name, logo_data
