@@ -1,4 +1,5 @@
-from odoo import http
+from odoo import http, fields
+from datetime import timedelta
 from odoo.http import request, root
 from odoo.addons.web.controllers.home import Home
 
@@ -216,6 +217,36 @@ try:
     from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 
     class CustomAuthSignupHome(AuthSignupHome):
+        def _validate_link_state(self, qcontext, template_xml_id, is_reset=False):
+            """Enforce rejection and configured expiration limit before allowing signup/reset form or submission."""
+            if not qcontext.get('token'):
+                return None
+            login_val = (qcontext.get('login') or qcontext.get('user_real_login') or '').strip()
+            if not login_val:
+                return None
+            target_user = request.env['res.users'].sudo().search([('login', '=', login_val)], limit=1)
+            if not target_user:
+                return None
+
+            now = fields.Datetime.now()
+            if not is_reset:
+                if getattr(target_user, 'invitation_state', False) == 'rejected':
+                    qcontext.pop('token', None)
+                    qcontext['error'] = "This invitation has been rejected by the administrator and is no longer valid."
+                    return request.render(template_xml_id, qcontext)
+                exp_at = getattr(target_user, 'invitation_expires_at', False)
+                if exp_at and now > exp_at:
+                    qcontext.pop('token', None)
+                    qcontext['error'] = "This activation link has expired. Please contact your administrator to send a new invitation."
+                    return request.render(template_xml_id, qcontext)
+            else:
+                exp_at = getattr(target_user, 'reset_expires_at', False)
+                if exp_at and now > exp_at:
+                    qcontext.pop('token', None)
+                    qcontext['error'] = "This password reset link has expired. Please request a new reset link."
+                    return request.render(template_xml_id, qcontext)
+            return None
+
         @http.route('/web/reset_password', type='http', auth='public', website=True, sitemap=False)
         def web_auth_reset_password(self, *args, **kw):
             # If the user is currently logged into an account in this browser,
@@ -233,9 +264,20 @@ try:
             try:
                 qcontext = self.get_auth_signup_qcontext()
 
-                # CASE 1: Setting New Password (User clicked link from email, token is present)
+                # CASE 1: Link opened or password submitted with token - verify configured expiration first
+                if qcontext.get('token'):
+                    blocked = self._validate_link_state(qcontext, 'auth_signup.reset_password', is_reset=True)
+                    if blocked:
+                        return blocked
+
+                # CASE 1B: Setting New Password (User clicked link from email, token is present)
                 if request.httprequest.method == 'POST' and qcontext.get('token'):
+                    login_val = (qcontext.get('login') or qcontext.get('user_real_login') or '').strip()
                     self.do_signup(qcontext)
+                    if login_val:
+                        u_done = request.env['res.users'].sudo().search([('login', '=', login_val)], limit=1)
+                        if u_done and 'reset_expires_at' in u_done._fields:
+                            u_done.sudo().write({'reset_expires_at': False})
                     from urllib.parse import quote_plus
                     msg = quote_plus("Password reset successfully! Please log in with your new password.")
                     return request.redirect(f"/web/session/logout?redirect=/web/login%3Fmessage%3D{msg}")
@@ -259,11 +301,14 @@ try:
                     
                     # Check if dynamic Template 2 is configured
                     tmpl = request.env['auth.email.template'].sudo().search([('template_key', '=', 'reset_password')], limit=1)
+                    hours = 24
                     if tmpl and tmpl.link_expiry_value:
                         val = tmpl.link_expiry_value
                         unit = tmpl.link_expiry_unit or 'hours'
                         hours = val * 24 if unit == 'days' else val
                         request.env['ir.config_parameter'].sudo().set_param('auth_signup.reset_password.validity.hours', str(hours))
+                    if 'reset_expires_at' in user._fields:
+                        user.sudo().write({'reset_expires_at': fields.Datetime.now() + timedelta(hours=hours)})
 
                     # Prepare partner signup token specifically for password reset
                     user.partner_id.signup_prepare(signup_type="reset")
@@ -341,45 +386,55 @@ try:
         def web_auth_signup(self, *args, **kw):
             qcontext = self.get_auth_signup_qcontext()
 
+            if qcontext.get('token'):
+                blocked = self._validate_link_state(qcontext, 'auth_signup.signup', is_reset=False)
+                if blocked:
+                    return blocked
+
             if request.httprequest.method == 'POST' and qcontext.get('token'):
                 # Ensure the login value stays fixed to the user's username
                 if qcontext.get('user_real_login'):
                     qcontext['login'] = qcontext['user_real_login']
+                login_val = (qcontext.get('login') or '').strip()
 
                 try:
                     self.do_signup(qcontext)
-                    # Automatically mark user as confirmed
-                    token = qcontext.get('token')
-                    if token:
-                        partner = request.env['res.partner'].sudo().search([('signup_token', '=', token)], limit=1)
-                        if partner and partner.user_ids:
-                            target_user = partner.user_ids[0].sudo()
-                            target_user.write({'invitation_state': 'confirmed'})
-                            
-                            # Officially create the linked hr.employee profile NOW upon invitation acceptance & password setup
+                    # Automatically mark user as confirmed (lookup by login since Odoo 19 does not store signup_token on res.partner)
+                    target_user = False
+                    if login_val:
+                        target_user = request.env['res.users'].sudo().search([('login', '=', login_val)], limit=1)
+                    if not target_user and request.env.user and not request.env.user._is_public():
+                        target_user = request.env.user.sudo()
+                    if target_user:
+                        vals_done = {'invitation_state': 'confirmed'}
+                        if 'invitation_expires_at' in target_user._fields:
+                            vals_done['invitation_expires_at'] = False
+                        target_user.write(vals_done)
+
+                        # Officially create the linked hr.employee profile NOW upon invitation acceptance & password setup
+                        try:
+                            target_user.action_create_employee_for_user()
+                        except Exception as emp_err:
+                            import logging
+                            logging.getLogger(__name__).warning("Failed to create employee for confirmed user %s: %s", target_user.id, emp_err)
+
+                        # Send Template 3 (Password Changed / Account Confirmed) if enabled
+                        tmpl3 = request.env['auth.email.template'].sudo().search([('template_key', '=', 'password_changed')], limit=1)
+                        if tmpl3 and tmpl3.send_confirmation and target_user.email:
                             try:
-                                target_user.action_create_employee_for_user()
-                            except Exception as emp_err:
+                                base_url = request.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
+                                login_url = f"{base_url}/web/login"
+                                mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
+                                tmpl3.send_templated_email(
+                                    user=target_user,
+                                    recipient_email=target_user.email,
+                                    action_url=login_url,
+                                    mail_server=mail_server,
+                                    raise_exception=False,
+                                )
+                            except Exception as err:
                                 import logging
-                                logging.getLogger(__name__).warning("Failed to create employee for confirmed user %s: %s", target_user.id, emp_err)
-                            
-                            # Send Template 3 (Password Changed / Account Confirmed) if enabled
-                            tmpl3 = request.env['auth.email.template'].sudo().search([('template_key', '=', 'password_changed')], limit=1)
-                            if tmpl3 and tmpl3.send_confirmation and target_user.email:
-                                try:
-                                    base_url = request.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
-                                    login_url = f"{base_url}/web/login"
-                                    mail_server = request.env['ir.mail_server'].sudo().search([('active', '=', True)], limit=1)
-                                    tmpl3.send_templated_email(
-                                        user=target_user,
-                                        recipient_email=target_user.email,
-                                        action_url=login_url,
-                                        mail_server=mail_server,
-                                        raise_exception=False,
-                                    )
-                                except Exception as err:
-                                    import logging
-                                    logging.getLogger(__name__).warning("Failed to send password changed confirmation: %s", err)
+                                logging.getLogger(__name__).warning("Failed to send password changed confirmation: %s", err)
                     from urllib.parse import quote_plus
                     msg = quote_plus("Password reset successfully! Please log in with your new password.")
                     return request.redirect(f"/web/session/logout?redirect=/web/login%3Fmessage%3D{msg}")

@@ -940,6 +940,8 @@ class ResUsers(models.Model):
         ('confirmed', 'Confirmed'),
         ('rejected', 'Invitation Rejected'),
     ], string='Invitation Status', default='new', tracking=True, copy=False)
+    invitation_expires_at = fields.Datetime(string='Invitation Expires At', copy=False)
+    reset_expires_at = fields.Datetime(string='Password Reset Expires At', copy=False)
 
     def action_reset_password(self):
         """Send an invitation / activation email using Template 1 (auth.email.template) with friendly toast and error catch."""
@@ -964,11 +966,15 @@ class ResUsers(models.Model):
             last_recipient = recipient_email
             try:
                 # Set validity hours dynamically from template if configured
+                hours = 24
                 if tmpl and tmpl.link_expiry_value:
                     val = tmpl.link_expiry_value
                     unit = tmpl.link_expiry_unit or 'hours'
                     hours = val * 24 if unit == 'days' else val
                     self.env['ir.config_parameter'].sudo().set_param('auth_signup.reset_password.validity.hours', str(hours))
+
+                from datetime import timedelta
+                exp_at = fields.Datetime.now() + timedelta(hours=hours)
 
                 # 1. Generate standard signup token & URL on partner
                 user.partner_id.signup_prepare()
@@ -1003,7 +1009,10 @@ class ResUsers(models.Model):
                     mail = self.env['mail.mail'].sudo().create(mail_values)
                     mail.send(raise_exception=True)
 
-                user.write({'invitation_state': 'pending'})
+                user.write({
+                    'invitation_state': 'pending',
+                    'invitation_expires_at': exp_at,
+                })
             except Exception as e:
                 import logging
                 logging.getLogger(__name__).warning("Invitation email sending failed for user %s: %s", user.id, str(e))
@@ -1066,15 +1075,22 @@ class ResUsers(models.Model):
             return new_emp
 
     def action_reject_invitation(self):
-        """Mark user invitation as rejected, expire/invalidate their signup token, and cleanly reload record."""
+        """Mark user invitation as rejected, expire/invalidate their invitation link, and cleanly reload record."""
         for user in self:
-            user.write({'invitation_state': 'rejected'})
-            # Instantly invalidate signup token so old email links immediately expire
+            user.write({
+                'invitation_state': 'rejected',
+                'invitation_expires_at': False,
+            })
+            # Safely cancel/clear partner signup state if supported by this Odoo version
             if user.partner_id:
-                user.partner_id.sudo().write({
-                    'signup_token': False,
-                    'signup_type': False,
-                })
+                partner_sudo = user.partner_id.sudo()
+                if hasattr(partner_sudo, 'signup_cancel'):
+                    try:
+                        partner_sudo.signup_cancel()
+                    except Exception:
+                        pass
+                elif 'signup_type' in partner_sudo._fields:
+                    partner_sudo.write({'signup_type': False})
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
