@@ -74,25 +74,26 @@ class AuthEmailTemplate(models.Model):
                                        help='If enabled, sends a confirmation email to the user upon successful action.')
 
     # Live Preview HTML
-    preview_html = fields.Html(string='Live Email Preview', compute='_compute_preview_html')
+    preview_html = fields.Html(string='Live Email Preview', compute='_compute_preview_html', sanitize=False)
 
     @api.depends('name', 'subject', 'company_name', 'heading', 'body_text', 'show_user_id', 'user_id_label',
                  'button_label', 'button_color', 'footer_text', 'custom_logo')
     def _compute_preview_html(self):
-        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
-        company = self.env.company
-        default_company_name = company.name if company and company.name else ''
-
         for rec in self:
-            active_comp_name = rec.company_name or default_company_name
-
-            # Header image / Logo HTML - always show the custom logo or company logo
-            if rec.custom_logo:
-                img_src = f"/web/image?model=auth.email.template&id={rec.id}&field=custom_logo"
-                logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{active_comp_name}"/>'
-            elif company and company.logo:
-                img_src = f"/web/image?model=res.company&id={company.id}&field=logo"
-                logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{active_comp_name}"/>'
+            active_comp_name, logo_data = rec._resolve_branding()
+            logo_bytes, img_subtype = rec._prepare_logo_image_bytes(logo_data)
+            if logo_bytes:
+                b64_str = base64.b64encode(logo_bytes).decode('ascii')
+                logo_html = f'<img src="data:image/{img_subtype};base64,{b64_str}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{active_comp_name}"/>'
+            elif logo_data:
+                # Fallback for non-raster logos (e.g. SVG) using persisted origin ID instead of NewId
+                origin_id = rec._origin.id if rec._origin else rec.id
+                if rec.custom_logo and isinstance(origin_id, int):
+                    img_src = f"/web/image?model=auth.email.template&id={origin_id}&field=custom_logo"
+                else:
+                    comp = self.env.company
+                    img_src = f"/web/image?model=res.company&id={comp.id}&field=logo" if comp else ''
+                logo_html = f'<img src="{img_src}" style="max-height: 55px; max-width: 220px; object-fit: contain; display: inline-block;" alt="{active_comp_name}"/>' if img_src else f'<div style="width: 50px; height: 50px; background: {rec.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; line-height: 50px; margin: 0 auto;">{active_comp_name[:1]}</div>'
             else:
                 logo_html = f'<div style="width: 50px; height: 50px; background: {rec.button_color or "#1a3d6e"}; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; line-height: 50px; margin: 0 auto;">{active_comp_name[:1]}</div>'
 
@@ -180,7 +181,12 @@ class AuthEmailTemplate(models.Model):
 
         comp_bin = company.with_context(bin_size=False) if company else False
         comp_name = rec_bin.company_name or (comp_bin.name if comp_bin else 'CRM')
-        logo_data = rec_bin.custom_logo or (comp_bin and comp_bin.logo) or False
+        logo_data = rec_bin.custom_logo
+        # During live onchange, Odoo may pass human_size (e.g. '12.5 Kb') with spaces instead of base64; read from _origin
+        if logo_data and ((isinstance(logo_data, bytes) and b' ' in logo_data) or (isinstance(logo_data, str) and ' ' in logo_data)):
+            logo_data = self._origin.with_context(bin_size=False).custom_logo if self._origin else False
+        if not logo_data:
+            logo_data = (comp_bin and comp_bin.logo) or False
         return comp_name, logo_data
 
     def _prepare_logo_image_bytes(self, logo_data):
