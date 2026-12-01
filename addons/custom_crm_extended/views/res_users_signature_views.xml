@@ -21,7 +21,7 @@
 
             <xpath expr="//header" position="inside">
                 <button name="action_reject_invitation" string="Reject Invitation" type="object"
-                        class="btn-outline-danger" groups="base.group_system"
+                        class="crm_btn_reject_invite" groups="base.group_system"
                         invisible="not id or invitation_state != 'pending' or is_left_employee"
                         confirm="Are you sure you want to mark this invitation as Rejected?"/>
                 <button name="action_mark_employee_left" string="Mark as Left" type="object"

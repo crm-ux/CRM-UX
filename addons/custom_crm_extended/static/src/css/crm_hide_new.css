@@ -853,6 +853,23 @@ div[name="access_rights"] .o_inner_group:has([data-id="6"]) * {
     gap: 8px !important;
 }
 
+.crm_btn_reject_invite {
+    background-color: #ffffff !important;
+    color: #dc3545 !important;
+    border: 1px solid #dc3545 !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+    padding: 4px 14px !important;
+    font-size: 13px !important;
+    transition: all 0.2s ease !important;
+}
+
+.crm_btn_reject_invite:hover {
+    background-color: #dc3545 !important;
+    color: #ffffff !important;
+    border-color: #dc3545 !important;
+}
+
 .crm_btn_mark_left {
     background-color: #fff1f0 !important;
     color: #cf1322 !important;
