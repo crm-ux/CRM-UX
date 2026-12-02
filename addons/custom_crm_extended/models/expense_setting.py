@@ -487,7 +487,7 @@ class IrSequence(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             # Force company_id = False for All Companies
-            if vals.get('code') in ('crm.equipment.id', 'crm.equipment.serial', 'service.ticket'):
+            if vals.get('code') in ('crm.equipment.id', 'crm.equipment.serial', 'service.ticket', 'service.ticket.voucher.seq', 'general.voucher.seq', 'shared.voucher.seq'):
                 vals['company_id'] = False
 
             if vals.get('equipment_sequence_type') == 'equipment_id':
@@ -502,7 +502,7 @@ class IrSequence(models.Model):
     def write(self, vals):
         for record in self:
             code = vals.get('code', record.code)
-            if code in ('crm.equipment.id', 'crm.equipment.serial', 'service.ticket'):
+            if code in ('crm.equipment.id', 'crm.equipment.serial', 'service.ticket', 'service.ticket.voucher.seq', 'general.voucher.seq', 'shared.voucher.seq'):
                 if 'company_id' in vals and vals['company_id']:
                     vals['company_id'] = False
         return super().write(vals)

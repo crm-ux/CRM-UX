@@ -964,7 +964,7 @@ class CrmDashboard extends Component {
     toggleSeriesSubmenu(ev) { if (ev) { ev.stopPropagation(); } this.state.seriesSubmenuOpen = !this.state.seriesSubmenuOpen; }
 
     openAmcSeries() { this.go({ type: "ir.actions.act_window", name: "AMC Numbering Series", res_model: "ir.sequence", views: [[false, "list"], [false, "form"]], domain: [["code", "=", "amc.contract"]], context: { default_code: "amc.contract", default_name: "AMC Series", default_company_id: false } }); }
-    openVoucherSeries() { this.go({ type: "ir.actions.act_window", name: "Voucher ID Format", res_model: "ir.sequence", views: [[false, "list"], [false, "form"]], domain: [["code", "in", ["service.ticket.voucher.seq", "general.voucher.seq", "shared.voucher.seq"]]], context: { voucher_sequence_mode: true, default_voucher_sequence_type: "ticket", default_code: "service.ticket.voucher.seq", default_padding: 4 } }); }
+    openVoucherSeries() { this.go({ type: "ir.actions.act_window", name: "Voucher ID Format", res_model: "ir.sequence", views: [[false, "list"], [false, "form"]], domain: [["code", "in", ["service.ticket.voucher.seq", "general.voucher.seq", "shared.voucher.seq"]]], context: { voucher_sequence_mode: true, default_voucher_sequence_type: "ticket", default_code: "service.ticket.voucher.seq", default_padding: 4, default_company_id: false } }); }
     openTerms() { this.actionService.doAction({ type: 'ir.actions.act_window', name: 'Terms & Conditions', res_model: 'sale.terms.condition', view_mode: 'list,form', views: [[false, 'list'], [false, 'form']] }); }
     openEmailTemplates(ev) {
         if (ev) { ev.preventDefault(); ev.stopPropagation(); }
