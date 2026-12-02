@@ -388,14 +388,17 @@ class DashboardStats(models.Model):
                     target_user._is_admin() or target_user.has_group('base.group_system')
                 ),
                 'customer_read': bool(
-                    target_user.perm_customer_read or target_user.perm_customer_write or target_user.perm_customer_create or
-                    (target_user.crm_job_id and (target_user.crm_job_id.perm_customer_read or target_user.crm_job_id.perm_customer_write or target_user.crm_job_id.perm_customer_create)) or
-                    target_user._is_admin() or target_user.has_group('base.group_system')
+                    target_user._is_admin() or target_user.has_group('base.group_system') or (
+                        (target_user.perm_customer_read or target_user.perm_customer_write or target_user.perm_customer_create)
+                        if target_user.custom_perm_override
+                        else (target_user.crm_job_id and (target_user.crm_job_id.perm_customer_read or target_user.crm_job_id.perm_customer_write or target_user.crm_job_id.perm_customer_create))
+                    )
                 ),
                 'lead_quote_read': bool(
                     target_user._is_admin() or target_user.has_group('base.group_system') or (
-                        target_user.perm_lead_quote not in ('none', False) if target_user.perm_lead_quote
-                        else (target_user.crm_job_id and target_user.crm_job_id.perm_lead_quote and target_user.crm_job_id.perm_lead_quote != 'none')
+                        (target_user.perm_lead_quote not in ('none', False) and target_user.perm_lead_read)
+                        if (target_user.custom_perm_override or target_user.perm_lead_quote)
+                        else (target_user.crm_job_id and target_user.crm_job_id.perm_lead_quote not in ('none', False) and target_user.crm_job_id.perm_lead_read)
                     )
                 ),
                 'equipment_read': bool(
