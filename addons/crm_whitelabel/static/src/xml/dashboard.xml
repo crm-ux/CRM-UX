@@ -127,6 +127,7 @@
                             <li><a class="crm-sub-link" href="javascript:void(0)" t-on-click="openEquipmentSeries"><i class="fa fa-barcode"></i> Equipment Series</a></li>
                             <li><a class="crm-sub-link" href="javascript:void(0)" t-on-click="openServiceTicketSeries"><i class="fa fa-barcode"></i> Service Ticket Series</a></li>
                             <li><a class="crm-sub-link" href="javascript:void(0)" t-on-click="openAmcSeries"><i class="fa fa-barcode"></i> AMC Series</a></li>
+                            <li><a class="crm-sub-link" href="javascript:void(0)" t-on-click="openVoucherSeries"><i class="fa fa-barcode"></i> Voucher Series</a></li>
                         </ul>
                     </li>
 
