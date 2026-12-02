@@ -105,22 +105,23 @@ class CrmTaskAssignWizard(models.TransientModel):
             # -------------------------------------------------------------
             target_user = wiz.assigned_to_id or self.env.user
             if target_user._is_admin() or target_user.has_group('base.group_system'):
-                wiz.allowed_lead_ids = self.env['crm.lead'].sudo().search([])
-                wiz.allowed_order_ids = self.env['sale.order'].sudo().search([])
-                wiz.allowed_partner_ids = self.env['res.partner'].sudo().search([])
-                wiz.allowed_equipment_ids = self.env['equipment.master'].sudo().search([])
-                wiz.allowed_ticket_ids = self.env['service.ticket'].sudo().search([])
-                wiz.allowed_amc_ids = self.env['amc.contract'].sudo().search([])
+                # Only include records the current logged-in user can actually read to avoid AccessError in onchange
+                wiz.allowed_lead_ids = self.env['crm.lead'].search([])
+                wiz.allowed_order_ids = self.env['sale.order'].search([])
+                wiz.allowed_partner_ids = self.env['res.partner'].search([])
+                wiz.allowed_equipment_ids = self.env['equipment.master'].search([])
+                wiz.allowed_ticket_ids = self.env['service.ticket'].search([])
+                wiz.allowed_amc_ids = self.env['amc.contract'].search([])
             else:
                 try:
                     lead_domain = target_user._get_hierarchy_domain('perm_lead_quote', 'user_id')
-                    wiz.allowed_lead_ids = self.env['crm.lead'].sudo().search(lead_domain)
+                    wiz.allowed_lead_ids = self.env['crm.lead'].search(lead_domain)
                 except Exception:
                     wiz.allowed_lead_ids = self.env['crm.lead'].browse([])
 
                 try:
                     order_domain = target_user._get_hierarchy_domain('perm_lead_quote', 'user_id')
-                    wiz.allowed_order_ids = self.env['sale.order'].sudo().search(order_domain)
+                    wiz.allowed_order_ids = self.env['sale.order'].search(order_domain)
                 except Exception:
                     wiz.allowed_order_ids = self.env['sale.order'].browse([])
 
@@ -261,14 +262,13 @@ class CrmTaskAssignWizard(models.TransientModel):
                 except (ValueError, TypeError):
                     pass
 
-        # Also populate allowed_xxx_ids so the preselected record is valid in the domain filter
-        all_users = self.env['res.users'].sudo().search([('active', '=', True), ('share', '=', False)])
-        res['allowed_lead_ids'] = [(6, 0, self.env['crm.lead'].sudo().search([]).ids)]
-        res['allowed_order_ids'] = [(6, 0, self.env['sale.order'].sudo().search([]).ids)]
-        res['allowed_partner_ids'] = [(6, 0, self.env['res.partner'].sudo().search([]).ids)]
-        res['allowed_equipment_ids'] = [(6, 0, self.env['equipment.master'].sudo().search([]).ids)]
-        res['allowed_ticket_ids'] = [(6, 0, self.env['service.ticket'].sudo().search([]).ids)]
-        res['allowed_amc_ids'] = [(6, 0, self.env['amc.contract'].sudo().search([]).ids)]
+        # Also populate allowed_xxx_ids using current user's access rights (no sudo) so onchange never throws AccessError
+        res['allowed_lead_ids'] = [(6, 0, self.env['crm.lead'].search([]).ids)]
+        res['allowed_order_ids'] = [(6, 0, self.env['sale.order'].search([]).ids)]
+        res['allowed_partner_ids'] = [(6, 0, self.env['res.partner'].search([]).ids)]
+        res['allowed_equipment_ids'] = [(6, 0, self.env['equipment.master'].search([]).ids)]
+        res['allowed_ticket_ids'] = [(6, 0, self.env['service.ticket'].search([]).ids)]
+        res['allowed_amc_ids'] = [(6, 0, self.env['amc.contract'].search([]).ids)]
 
         # Compute initial accessible employees based on prefilled record
         target_rec = False
