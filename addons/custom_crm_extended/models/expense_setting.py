@@ -560,7 +560,7 @@ class IrSequence(models.Model):
                             "Each category can have only one active series to keep numbering organized. Please turn off the existing one before activating this new series."
                         ) % (rec.equipment_category_id.name, dup_cat.display_name or dup_cat.name))
 
-    @api.constrains('code', 'voucher_sequence_type', 'prefix', 'active', 'company_id', 'padding', 'number_increment', 'number_next_actual')
+    @api.constrains('code', 'voucher_sequence_type', 'prefix', 'active', 'company_id', 'padding', 'number_increment', 'number_next')
     def _check_unique_voucher_sequence(self):
         voucher_codes = ('service.ticket.voucher.seq', 'general.voucher.seq', 'shared.voucher.seq')
         is_module_loading = bool(
@@ -572,7 +572,7 @@ class IrSequence(models.Model):
             if rec.code not in voucher_codes:
                 continue
 
-            if rec.padding <= 0 or rec.number_increment <= 0 or rec.number_next_actual <= 0:
+            if rec.padding <= 0 or rec.number_increment <= 0 or rec.number_next <= 0:
                 raise ValidationError(_("Sequence Size, Step, and Next Number must be greater than 0."))
 
             if not rec.active or is_module_loading:
