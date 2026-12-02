@@ -1464,17 +1464,21 @@ class ServiceTicket(models.Model):
         other_names_list = [n for n in all_names if n != submitter_name]
         other_team_names = ", ".join(other_names_list)
 
-        # Batch name is based on submit_date
-        d_str = submit_date.strftime('%d-%b-%Y')
-        base_name = f"VCH/{ticket_name}/{d_str}"
-        existing_count = self.env['service.ticket.voucher.batch'].search_count([
-            ('ticket_id', '=', self.id),
-            ('name', '=like', f"{base_name}%")
-        ])
-        if existing_count == 0:
-            batch_name = base_name
+        # Batch name: use configured Voucher sequence (Shared or Ticket), fallback to VCH/ticket/date
+        seq_val = self.env['ir.sequence'].next_by_code('shared.voucher.seq') or self.env['ir.sequence'].next_by_code('service.ticket.voucher.seq')
+        if seq_val:
+            batch_name = seq_val
         else:
-            batch_name = f"{base_name}-{existing_count + 1:02d}"
+            d_str = submit_date.strftime('%d-%b-%Y')
+            base_name = f"VCH/{ticket_name}/{d_str}"
+            existing_count = self.env['service.ticket.voucher.batch'].search_count([
+                ('ticket_id', '=', self.id),
+                ('name', '=like', f"{base_name}%")
+            ])
+            if existing_count == 0:
+                batch_name = base_name
+            else:
+                batch_name = f"{base_name}-{existing_count + 1:02d}"
 
         submitter_id = self.env.user.id if self.env.user and self.env.user.id != 1 else (primary_emp.id if primary_emp else 2)
         batch_rec = self.env['service.ticket.voucher.batch'].create({
@@ -2915,7 +2919,11 @@ class ServiceTicketVoucherLine(models.Model):
                 dept_approver = rec.ticket_id._get_voucher_approver_for_employee(rec.user_id) if rec.ticket_id else self.env['service.ticket']._get_voucher_approver_for_employee(rec.user_id)
                 approver_uid = dept_approver.id if dept_approver else 2
                 today_str = fields.Date.today().strftime('%d/%m/%Y')
-                batch_name = f"VCH/{rec.ticket_id.ticket_id or rec.ticket_id.name}/{today_str}"
+                batch_name = (
+                    self.env['ir.sequence'].next_by_code('shared.voucher.seq')
+                    or self.env['ir.sequence'].next_by_code('service.ticket.voucher.seq')
+                    or f"VCH/{rec.ticket_id.ticket_id or rec.ticket_id.name}/{today_str}"
+                )
                 batch_rec = self.env['service.ticket.voucher.batch'].create({
                     'ticket_id': rec.ticket_id.id,
                     'user_id': rec.user_id.id,
@@ -3782,14 +3790,20 @@ class ServiceTicketVoucherBatch(models.Model):
         for vals in vals_list:
             if not vals.get('name') or vals.get('name') == _('New'):
                 if vals.get('ticket_id'):
-                    seq_val = self.env['ir.sequence'].next_by_code('service.ticket.voucher.seq')
+                    seq_val = (
+                        self.env['ir.sequence'].next_by_code('shared.voucher.seq')
+                        or self.env['ir.sequence'].next_by_code('service.ticket.voucher.seq')
+                    )
                     if not seq_val:
                         year = fields.Date.today().year
                         count = self.search_count([('ticket_id', '!=', False)]) + 1
                         seq_val = f"VCH-{year}-{count:05d}"
                     vals['name'] = seq_val
                 else:
-                    seq_val = self.env['ir.sequence'].next_by_code('general.voucher.seq')
+                    seq_val = (
+                        self.env['ir.sequence'].next_by_code('shared.voucher.seq')
+                        or self.env['ir.sequence'].next_by_code('general.voucher.seq')
+                    )
                     if not seq_val:
                         year = fields.Date.today().year
                         count = self.search_count([('ticket_id', '=', False)]) + 1

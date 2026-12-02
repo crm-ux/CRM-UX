@@ -1009,6 +1009,14 @@
                        placeholder="Optional (Leave blank for default series)..."/>
             </xpath>
 
+            <!-- 3b. Voucher Type: show ONLY for Voucher sequences -->
+            <xpath expr="//field[@name='code']" position="before">
+                <field name="voucher_sequence_type"
+                       string="Voucher Type"
+                       invisible="not context.get('voucher_sequence_mode') and code not in ('service.ticket.voucher.seq', 'general.voucher.seq', 'shared.voucher.seq')"
+                       required="context.get('voucher_sequence_mode') or code in ('service.ticket.voucher.seq', 'general.voucher.seq', 'shared.voucher.seq')"/>
+            </xpath>
+
             <!-- 4. Hide Company field -->
             <xpath expr="//field[@name='company_id']" position="attributes">
                 <attribute name="invisible">code in ('crm.equipment.id', 'crm.equipment.serial', 'service.ticket')</attribute>
@@ -1029,7 +1037,19 @@
                 <field name="equipment_category_id" 
                        string="Category" 
                        column_invisible="context.get('default_code') != 'crm.equipment.id'"/>
+                <field name="voucher_sequence_type"
+                       string="Voucher Type"
+                       column_invisible="not context.get('voucher_sequence_mode')"/>
             </xpath>
         </field>
+    </record>
+
+    <!-- Voucher ID Format Action (Single page for Ticket, General, and Shared) -->
+    <record id="action_voucher_id_format" model="ir.actions.act_window">
+        <field name="name">Voucher ID Format</field>
+        <field name="res_model">ir.sequence</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('code', 'in', ('service.ticket.voucher.seq', 'general.voucher.seq', 'shared.voucher.seq'))]</field>
+        <field name="context">{'voucher_sequence_mode': True, 'default_voucher_sequence_type': 'ticket', 'default_code': 'service.ticket.voucher.seq', 'default_padding': 4}</field>
     </record>
 </odoo>

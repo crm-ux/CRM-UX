@@ -407,6 +407,12 @@ class IrSequence(models.Model):
         help="Select which Equipment ID series this Serial Number series belongs to."
     )
 
+    voucher_sequence_type = fields.Selection([
+        ('ticket', 'Ticket Voucher'),
+        ('general', 'General Voucher'),
+        ('both', 'Both (Shared)'),
+    ], string='Voucher Type', compute='_compute_voucher_sequence_type', inverse='_inverse_voucher_sequence_type', store=True, readonly=False)
+
     @api.depends('name', 'prefix', 'equipment_category_id')
     def _compute_display_name(self):
         for rec in self:
@@ -443,6 +449,39 @@ class IrSequence(models.Model):
             self.code = 'crm.equipment.serial'
             self.name = 'Equipment Serial Number'
             self.equipment_category_id = False
+
+    @api.depends('code')
+    def _compute_voucher_sequence_type(self):
+        code_map = {
+            'service.ticket.voucher.seq': 'ticket',
+            'general.voucher.seq': 'general',
+            'shared.voucher.seq': 'both',
+        }
+        for rec in self:
+            rec.voucher_sequence_type = code_map.get(rec.code, False)
+
+    def _inverse_voucher_sequence_type(self):
+        type_map = {
+            'ticket': 'service.ticket.voucher.seq',
+            'general': 'general.voucher.seq',
+            'both': 'shared.voucher.seq',
+        }
+        for rec in self:
+            if rec.voucher_sequence_type in type_map:
+                rec.code = type_map[rec.voucher_sequence_type]
+
+    @api.onchange('voucher_sequence_type')
+    def _onchange_voucher_sequence_type(self):
+        type_map = {
+            'ticket': ('service.ticket.voucher.seq', 'Ticket Voucher'),
+            'general': ('general.voucher.seq', 'General Voucher'),
+            'both': ('shared.voucher.seq', 'Voucher (Shared)'),
+        }
+        if self.voucher_sequence_type in type_map:
+            code, default_name = type_map[self.voucher_sequence_type]
+            self.code = code
+            if not self.name:
+                self.name = default_name
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -520,4 +559,64 @@ class IrSequence(models.Model):
                             "An active series already exists for category '%s'."
                             "Each category can have only one active series to keep numbering organized. Please turn off the existing one before activating this new series."
                         ) % (rec.equipment_category_id.name, dup_cat.display_name or dup_cat.name))
+
+    @api.constrains('code', 'voucher_sequence_type', 'prefix', 'active', 'company_id', 'padding', 'number_increment', 'number_next_actual')
+    def _check_unique_voucher_sequence(self):
+        voucher_codes = ('service.ticket.voucher.seq', 'general.voucher.seq', 'shared.voucher.seq')
+        is_module_loading = bool(
+            self.env.context.get('install_mode')
+            or self.env.context.get('module')
+            or self.env.context.get('noupdate')
+        )
+        for rec in self:
+            if rec.code not in voucher_codes:
+                continue
+
+            if rec.padding <= 0 or rec.number_increment <= 0 or rec.number_next_actual <= 0:
+                raise ValidationError(_("Sequence Size, Step, and Next Number must be greater than 0."))
+
+            if not rec.active or is_module_loading:
+                continue
+
+            company_domain = [('company_id', '=', rec.company_id.id if rec.company_id else False)]
+
+            # 1. Only ONE active sequence per Voucher Type & Company
+            dup_type = self.sudo().search([
+                ('id', '!=', rec.id),
+                ('code', '=', rec.code),
+                ('active', '=', True),
+            ] + company_domain, limit=1)
+            if dup_type:
+                raise ValidationError(_(
+                    "An active sequence already exists for this Voucher Type (Name: %s). "
+                    "Please deactivate the existing one before activating another."
+                ) % (dup_type.name,))
+
+            # 2. Shared vs Separate conflict check
+            conflict_codes = ('service.ticket.voucher.seq', 'general.voucher.seq') if rec.code == 'shared.voucher.seq' else ('shared.voucher.seq',)
+            dup_conflict = self.sudo().search([
+                ('id', '!=', rec.id),
+                ('code', 'in', conflict_codes),
+                ('active', '=', True),
+            ] + company_domain, limit=1)
+            if dup_conflict:
+                raise ValidationError(_(
+                    "Cannot activate this sequence because '%s' is already active for the same company. "
+                    "Use either 'Both (Shared)' OR separate 'Ticket Voucher' / 'General Voucher' sequences."
+                ) % (dup_conflict.name,))
+
+            # 3. Unique active prefix among voucher sequences (per Company)
+            clean_prefix = (rec.prefix or '').strip()
+            if clean_prefix:
+                dup_prefix = self.sudo().search([
+                    ('id', '!=', rec.id),
+                    ('code', 'in', voucher_codes),
+                    ('active', '=', True),
+                    ('prefix', '=', clean_prefix),
+                ] + company_domain, limit=1)
+                if dup_prefix:
+                    raise ValidationError(_(
+                        "An active Voucher sequence with prefix '%s' already exists (Name: %s). "
+                        "Please use a unique prefix."
+                    ) % (clean_prefix, dup_prefix.name))
 
