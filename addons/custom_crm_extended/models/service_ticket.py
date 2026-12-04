@@ -4964,7 +4964,7 @@ class ServiceTicketVoucherBatch(models.Model):
                 if pl.batch_id:
                     pl.batch_id.invalidate_recordset()
                     pl.batch_id._compute_batch_recovery_totals()
-                total_settled += 
+                total_settled += amount
                 rem_deduct = amount
                 for new_line in self.line_ids.filtered(lambda l: l.user_id.id == pl.user_id.id and l.status not in ('rejected', 'paid')):
                     if rem_deduct <= 0:
