@@ -5064,17 +5064,7 @@ class ServiceTicketVoucherRecoveryWizard(models.TransientModel):
             'recovery_reason': self.reason,
             'is_selected_for_recovery': False,
         })
-        self.env['service.ticket.voucher.recovery.settlement'].create({
-            'voucher_line_id': line.id,
-            'amount': self.amount_to_recover,
-            'settlement_date': fields.Date.context_today(self),
-            'settlement_type': 'direct_payback',
-            'payment_mode': 'cash',
-            'reference': 'Claimed via Recovery',
-            'notes': self.reason,
-            'settled_by_user_id': self.env.user.id,
-            'linked_batch_id': line.batch_id.id if line.batch_id else False,
-        })
+        
         if line.batch_id:
             line.batch_id.invalidate_recordset()
             line.batch_id._compute_batch_recovery_totals()
