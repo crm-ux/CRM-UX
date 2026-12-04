@@ -4964,7 +4964,16 @@ class ServiceTicketVoucherBatch(models.Model):
                 if pl.batch_id:
                     pl.batch_id.invalidate_recordset()
                     pl.batch_id._compute_batch_recovery_totals()
-                total_settled += amount
+                total_settled += 
+                rem_deduct = amount
+                for new_line in self.line_ids.filtered(lambda l: l.user_id.id == pl.user_id.id and l.status not in ('rejected', 'paid')):
+                    if rem_deduct <= 0:
+                        break
+                    curr_amt = new_line.approved_amount or new_line.amount or 0.0
+                    deduct = min(curr_amt, rem_deduct)
+                    if deduct > 0:
+                        new_line.sudo().write({'approved_amount': curr_amt - deduct})
+                        rem_deduct -= deduct
 
         self.invalidate_recordset()
         self._compute_employee_pending_recovery_html()
