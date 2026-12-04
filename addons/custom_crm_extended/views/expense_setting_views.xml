@@ -816,7 +816,7 @@
                     <div>
                         <strong class="text-dark fs-6"><field name="employee_name" readonly="1"/></strong>
                         <span class="text-muted mx-1">•</span>
-                        <span class="text-secondary fs-6"><field name="expense_type_name" readonly="1"/></span>
+                        <span class="text-dark fs-6"><field name="expense_type_name" readonly="1"/></span>
                     </div>
                     <div invisible="recovery_amount == 0">
                         <field name="currency_id" invisible="1"/>
