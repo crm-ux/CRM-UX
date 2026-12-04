@@ -2780,6 +2780,8 @@ class ServiceTicketVoucherLine(models.Model):
         store=True,
     )
 
+    recovery_deduction = fields.Monetary(string='Recovery Adjusted', currency_field='currency_id', default=0.0)
+
     @api.depends('status', 'recovery_status')
     def _compute_display_status(self):
         for rec in self:
@@ -2793,13 +2795,14 @@ class ServiceTicketVoucherLine(models.Model):
             else:
                 rec.display_status = rec.status
 
-    @api.depends('approved_amount', 'amount', 'status', 'amount_to_recover', 'amount_recovered')
+    @api.depends('approved_amount', 'amount', 'status', 'amount_to_recover', 'amount_recovered', 'recovery_deduction')
     def _compute_net_paid_amount(self):
         for rec in self:
             if rec.status in ('paid', 'partially_paid'):
                 base = rec.approved_amount if rec.approved_amount else (rec.amount or 0.0)
                 excess = rec.amount_to_recover or 0.0
-                rec.net_paid_amount = max(0.0, base - excess)
+                deducted = rec.recovery_deduction or 0.0
+                rec.net_paid_amount = max(0.0, base - excess - deducted)
             else:
                 rec.net_paid_amount = 0.0
 
@@ -4972,8 +4975,7 @@ class ServiceTicketVoucherBatch(models.Model):
                     curr_amt = new_line.approved_amount or new_line.amount or 0.0
                     deduct = min(curr_amt, rem_deduct)
                     if deduct > 0:
-                        new_line.sudo().write({'approved_amount': curr_amt - deduct})
-                        rem_deduct -= deduct
+                        new_line.sudo().write({'recovery_deduction': (new_line.recovery_deduction or 0.0) + deduct})                        rem_deduct -= deduct
 
         self.invalidate_recordset()
         self._compute_employee_pending_recovery_html()
