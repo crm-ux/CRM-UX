@@ -898,7 +898,7 @@
                     <field name="expense_type_name" readonly="1"/>
                     <field name="paid_amount" readonly="1" widget="monetary"/>
                     <field name="already_recovered" readonly="1" widget="monetary" invisible="already_recovered == 0"/>
-                    <field name="amount_to_recover" widget="monetary" required="1"/>
+                    <field name="amount_to_recover" required="1"/>
                     <field name="reason" placeholder="Enter reason (e.g. Verified actual bill was ₹1,500, mistakenly paid ₹2,000)..." required="1"/>
                 </group>
                 <footer>
