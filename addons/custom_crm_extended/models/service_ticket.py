@@ -4975,7 +4975,8 @@ class ServiceTicketVoucherBatch(models.Model):
                     curr_amt = new_line.approved_amount or new_line.amount or 0.0
                     deduct = min(curr_amt, rem_deduct)
                     if deduct > 0:
-                        new_line.sudo().write({'recovery_deduction': (new_line.recovery_deduction or 0.0) + deduct})                        rem_deduct -= deduct
+                        new_line.sudo().write({'recovery_deduction': (new_line.recovery_deduction or 0.0) + deduct})                        
+                        rem_deduct -= deduct
 
         self.invalidate_recordset()
         self._compute_employee_pending_recovery_html()
