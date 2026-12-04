@@ -3257,6 +3257,7 @@ class ServiceTicketVoucherLine(models.Model):
                 'message': _('Expense line marked as Paid.'),
                 'type': 'success',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
             }
         }
 
