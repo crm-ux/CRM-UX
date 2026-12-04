@@ -3377,6 +3377,7 @@ class ServiceTicketVoucherLine(models.Model):
                 'message': _('Voucher lines reset to Submitted for re-evaluation.'),
                 'type': 'info',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
             }
         }
 
