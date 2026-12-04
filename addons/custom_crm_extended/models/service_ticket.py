@@ -3350,6 +3350,7 @@ class ServiceTicketVoucherLine(models.Model):
                 'message': _('Voucher marked as Paid.'),
                 'type': 'success',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
             }
         }
 
@@ -4825,6 +4826,7 @@ class ServiceTicketVoucherBatch(models.Model):
                 'message': _('Voucher marked as Paid.'),
                 'type': 'success',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
             }
         }
 
@@ -4847,6 +4849,7 @@ class ServiceTicketVoucherBatch(models.Model):
                 'message': _('Voucher reset to Submitted for re-evaluation.'),
                 'type': 'info',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
             }
         }
 
@@ -5059,12 +5062,12 @@ class ServiceTicketVoucherRecoveryWizard(models.TransientModel):
 
         line.sudo().write({
             'amount_to_recover': self.amount_to_recover,
-            'amount_recovered': self.amount_to_recover,
-            'recovery_status': 'recovered',
+            'amount_recovered': 0.0,
+            'recovery_status': 'pending',
             'recovery_reason': self.reason,
             'is_selected_for_recovery': False,
         })
-        
+
         if line.batch_id:
             line.batch_id.invalidate_recordset()
             line.batch_id._compute_batch_recovery_totals()
@@ -5228,7 +5231,7 @@ class ServiceTicketVoucherPaybackWizard(models.TransientModel):
                 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             }
         }
-
+    
 
 class ServiceTicketVoucherBatchRecoveryWizard(models.TransientModel):
     _name = 'service.ticket.voucher.batch.recovery.wizard'
