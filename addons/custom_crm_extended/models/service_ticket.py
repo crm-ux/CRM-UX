@@ -5303,6 +5303,8 @@ class ServiceTicketVoucherBatchRecoveryWizard(models.TransientModel):
                 'is_selected_for_recovery': False,
             })
             summary_lines.append(f"• {v_line.user_id.name}: ₹{w_line.recovery_amount:,.2f} ({eff_reason})")
+
+        batch_to_update = self.batch_id or (self.line_ids[0].voucher_line_id.batch_id if self.line_ids else False)
         msg = f"<b>Excess Payment Recovered (₹{self.total_recovery_amount:,.2f})</b><br/>" \
               f"<b>Reason:</b> {self.reason}<br/>" + "<br/>".join(summary_lines)
         if batch_to_update:
