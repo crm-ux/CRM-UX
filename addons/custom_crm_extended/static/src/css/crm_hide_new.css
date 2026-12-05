@@ -1144,12 +1144,15 @@ td[name="x_product_image"] img {
 .o_field_html[name="description"] .o-wysiwyg {
     position: relative !important;
 }
+
 .o_field_html[name="description"] .odoo-editor-editable {
     padding-top: 36px !important;
 }
+
 .o_field_html[name="description"] .o-wysiwyg-local-overlay {
     position: static !important;
 }
+
 .o_field_html[name="description"] .o_we_power_buttons {
     top: 4px !important;
     bottom: auto !important;
@@ -1157,10 +1160,12 @@ td[name="x_product_image"] img {
     margin: 0 !important;
     padding: 0 !important;
 }
+
 .o_field_html[name="description"] .o-we-hint::after {
     display: none !important;
     content: "" !important;
 }
+
 .o-we-powerbox,
 .o_we_powerbox,
 .o-we-command,
@@ -1168,11 +1173,13 @@ td[name="x_product_image"] img {
 .o-powerbox {
     display: none !important;
 }
+
 .o_field_html[name="description"]:hover,
 .o_field_html[name="description"]:focus-within {
     border-bottom: 1px solid #1a3d6e !important;
     outline-color: #1a3d6e !important;
 }
+
 .o_field_html[name="description"] .odoo-editor-editable:hover,
 .o_field_html[name="description"] .odoo-editor-editable:focus {
     border-bottom: none !important;
@@ -1277,6 +1284,7 @@ td[name="x_product_image"] img {
     cursor: pointer !important;
     font-size: 13px !important;
 }
+
 table.crm-drag-locked td[name="sequence"],
 table.crm-drag-locked td[name="sequence"] .o_row_handle {
     pointer-events: none !important;
@@ -1301,6 +1309,7 @@ table.crm-drag-locked td[name="sequence"] .o_row_handle {
     align-items: center !important;
     justify-content: center !important;
 }
+
 .o_control_panel .o_control_panel_breadcrumbs .o_control_panel_main_buttons button.btn-primary.o-kanban-button-back::before,
 .o_control_panel .o_control_panel_main_buttons button.btn-primary.o-kanban-button-back::before {
     content: "\f060" !important;
@@ -1309,11 +1318,13 @@ table.crm-drag-locked td[name="sequence"] .o_row_handle {
     line-height: 1 !important;
     color: #ffffff !important;
 }
+
 .o_kanban_view:has(.o-kanban-button-back) .o_kanban_record.border-primary,
 .o_kanban_view:has(.o-kanban-button-back) .o_kanban_record:has(input.o_input) {
     border-color: #1a3d6e !important;
     box-shadow: 0 0 0 1px #1a3d6e !important;
 }
+
 .o_kanban_view:has(.o-kanban-button-back) .o_search_panel .text-primary,
 .o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_section_icon,
 .o_kanban_view:has(.o-kanban-button-back) .o_search_panel .fa,
@@ -1321,28 +1332,35 @@ table.crm-drag-locked td[name="sequence"] .o_row_handle {
 .o_kanban_view:has(.o-kanban-button-back) .o_search_panel .btn-link {
     color: #1a3d6e !important;
 }
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > header > i.fa-filter,
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > header > span,
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > ul.list-group,
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > button.btn-link {
+
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>header>i.fa-filter,
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>header>span,
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>ul.list-group,
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>button.btn-link {
     display: none !important;
 }
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > header > div {
+
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>header>div {
     margin-left: 0 !important;
 }
+
 .o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections {
     margin-top: 1.5rem !important;
 }
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > header {
+
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>header {
     margin-bottom: 0.25rem !important;
 }
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_category > header {
+
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_category>header {
     padding-top: 0.75rem !important;
 }
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > header > div > span.me-2 {
+
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>header>div>span.me-2 {
     font-size: 0 !important;
 }
-.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections > header > div > span.me-2::before {
+
+.o_kanban_view:has(.o-kanban-button-back) .o_search_panel .o_search_panel_sections>header>div>span.me-2::before {
     content: "Selected Only";
     font-size: 0.875rem !important;
     font-weight: 600 !important;
@@ -4542,7 +4560,7 @@ body:has(button[name="action_toggle_recovery_select"].crm_checkbox_checked:not(.
 }
 
 /* Custom Blue (#0b3d91) Accents - Zero Purple Anywhere */
-.crm_batch_recovery_wizard_modal > sheet > div:first-child textarea,
+.crm_batch_recovery_wizard_modal>sheet>div:first-child textarea,
 .crm_batch_recovery_wizard_modal .mb-4 textarea,
 .crm_single_recovery_wizard_modal input,
 .crm_single_recovery_wizard_modal textarea,
@@ -4568,7 +4586,7 @@ body:has(button[name="action_toggle_recovery_select"].crm_checkbox_checked:not(.
 .crm_batch_recovery_wizard_modal table.o_list_table td[name="recovery_amount"] input,
 .crm_batch_recovery_wizard_modal table.o_list_table td[name="recovery_amount"] .o_input,
 .crm_batch_recovery_wizard_modal table.o_list_table td[name="recovery_amount"] .o_field_monetary,
-.crm_batch_recovery_wizard_modal table.o_list_table td[name="recovery_amount"] .o_field_monetary > div {
+.crm_batch_recovery_wizard_modal table.o_list_table td[name="recovery_amount"] .o_field_monetary>div {
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -4634,15 +4652,6 @@ body:has(button[name="action_toggle_recovery_select"].crm_checkbox_checked:not(.
     text-align: center !important;
     white-space: nowrap !important;
     min-width: 130px !important;
-}
-
-.crm_batch_recovery_wizard_modal table.o_list_table th:last-child::before,
-.crm_batch_recovery_wizard_modal table.o_list_table th.o_list_button::before {
-    content: "Reject Reason" !important;
-    font-weight: 600 !important;
-    font-size: 13px !important;
-    color: #1e293b !important;
-    display: inline-block !important;
 }
 
 .crm_batch_recovery_wizard_modal table.o_list_table td:last-child,
@@ -4732,10 +4741,3 @@ table[data-model="auth.email.template"] th:last-child {
     background-color: #0b3d91 !important;
     border-color: #0b3d91 !important;
 }
-
-
-
-
-
-
-
