@@ -2971,18 +2971,6 @@ div[name="ticket_voucher_line_ids"] td.o_list_button button[name="action_reset_t
     visibility: hidden !important;
 }
 
-/* ==========================================================================
-   Import Records Navbar Buttons & Lead/Quotation Fallback Button Theme Fix
-   ========================================================================== */
-
-/* ==========================================================================
-   Import Page Isolated Styling (Strictly scoped to Import Action only)
-   ========================================================================== */
-
-/* ==========================================================================
-   Import Screens (Initial Upload Screen & Column Mapping Screen)
-   ========================================================================== */
-
 /* Universal square icon button styling for Import Control Panel */
 body.crm_import_active .o_control_panel_main_buttons button {
     width: clamp(2rem, 2.4vh, 2.35rem) !important;
@@ -3071,7 +3059,7 @@ button[class*="import_template"],
 .o_import_action .btn-outline-primary,
 .o_view_nocontent button.btn-outline-primary,
 .o_nocontent_help button.btn-outline-primary,
-.o_view_nocontent_smiling_face + button.btn-outline-primary {
+.o_view_nocontent_smiling_face+button.btn-outline-primary {
     background-color: #eff6ff !important;
     color: #0b3d91 !important;
     border: 1.5px solid #93c5fd !important;
@@ -3097,7 +3085,7 @@ button[class*="import_template"]:hover,
 .o_import_action .btn-outline-primary:hover,
 .o_view_nocontent button.btn-outline-primary:hover,
 .o_nocontent_help button.btn-outline-primary:hover,
-.o_view_nocontent_smiling_face + button.btn-outline-primary:hover {
+.o_view_nocontent_smiling_face+button.btn-outline-primary:hover {
     background-color: #0b3d91 !important;
     color: #ffffff !important;
     border-color: #0b3d91 !important;
@@ -3128,4 +3116,19 @@ button[class*="import_template"] i,
 .o_calendar_renderer .fc-daygrid-body,
 .o_calendar_renderer .fc-daygrid-body table {
     width: 100% !important;
+}
+
+/* Keep Today / Selected date a perfect circle in both sidebar mini-calendar and date picker */
+.o_datetime_picker .o_today,
+.o_datetime_picker .o_selected {
+    aspect-ratio: 1 / 1;
+    width: 26px !important;
+    height: 26px !important;
+    line-height: 26px !important;
+    padding: 0 !important;
+    margin: auto !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50% !important;
 }
