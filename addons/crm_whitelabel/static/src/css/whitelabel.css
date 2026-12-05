@@ -3122,3 +3122,10 @@ button[class*="import_template"] i,
     color: #0b3d91 !important;
     border-color: #0b3d91 !important;
 }
+
+/* Fix Calendar Header (SUN..SAT) width alignment */
+.o_calendar_renderer .fc-col-header,
+.o_calendar_renderer .fc-daygrid-body,
+.o_calendar_renderer .fc-daygrid-body table {
+    width: 100% !important;
+}
