@@ -917,8 +917,8 @@
             <form string="Claim Excess / Mistake Recovery" class="crm_batch_recovery_wizard_modal">
                 <sheet>
                     <div class="mb-4">
-                        <label for="reason" class="fw-bold mb-2 text-dark fs-6 d-block" string="Common Reason / Remark:"/>
-                        <field name="reason" placeholder="Enter reason (applied to all selected lines unless individual reject reason is entered)..." class="w-100"/>
+                        <label for="reason" class="fw-bold mb-2 text-dark fs-6 d-block" string="Reason / Remark:"/>
+                        <field name="reason" placeholder="Enter reason for recovery..." required="1" class="w-100"/>
                     </div>
                     <div class="mb-3">
                         <label for="line_ids" class="fw-bold mb-2 text-dark fs-6 d-block" string="Selected Lines for Recovery:"/>
@@ -930,8 +930,6 @@
                                 <field name="submitted_amount" string="Submitted Amount" widget="monetary" readonly="1" class="text-muted"/>
                                 <field name="paid_amount" string="Paid Amount" widget="monetary" readonly="1" class="fw-semibold text-dark"/>
                                 <field name="recovery_amount" string="Amount to Recover" widget="monetary" readonly="0" class="fw-bold text-end text-crm-blue"/>
-                                <field name="custom_reason" class="d-none"/>
-                                <button name="action_open_line_reason_dialog" type="object" icon="fa-plus-circle text-crm-blue" title="Reject Reason" class="btn p-0 crm_btn_line_reason text-crm-blue"/>
                             </list>
                         </field>
                     </div>

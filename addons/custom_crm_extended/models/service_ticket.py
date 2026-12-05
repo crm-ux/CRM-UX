@@ -4952,10 +4952,25 @@ class ServiceTicketVoucherBatch(models.Model):
         total_settled = 0.0
         for pl in pending_lines:
             amount = pl.recovery_balance
-            if amount > 0:
+            if amount <= 0:
+                continue
+
+            rem_deduct = amount
+            actual_deducted = 0.0
+            for new_line in self.line_ids.filtered(lambda l: l.user_id.id == pl.user_id.id and l.status not in ('rejected', 'paid')):
+                if rem_deduct <= 0:
+                    break
+                curr_amt = max(0.0, (new_line.approved_amount or new_line.amount or 0.0) - (new_line.recovery_deduction or 0.0))
+                deduct = min(curr_amt, rem_deduct)
+                if deduct > 0:
+                    new_line.sudo().write({'recovery_deduction': (new_line.recovery_deduction or 0.0) + deduct})
+                    rem_deduct -= deduct
+                    actual_deducted += deduct
+
+            if actual_deducted > 0:
                 self.env['service.ticket.voucher.recovery.settlement'].create({
                     'voucher_line_id': pl.id,
-                    'amount': amount,
+                    'amount': actual_deducted,
                     'settlement_date': fields.Date.context_today(self),
                     'settlement_type': 'voucher_deduction',
                     'payment_mode': 'other',
@@ -4964,20 +4979,11 @@ class ServiceTicketVoucherBatch(models.Model):
                     'settled_by_user_id': self.env.user.id,
                     'linked_batch_id': self.id,
                 })
-                pl.sudo().write({'amount_recovered': (pl.amount_recovered or 0.0) + amount})
+                pl.sudo().write({'amount_recovered': (pl.amount_recovered or 0.0) + actual_deducted})
                 if pl.batch_id:
                     pl.batch_id.invalidate_recordset()
                     pl.batch_id._compute_batch_recovery_totals()
-                total_settled += amount
-                rem_deduct = amount
-                for new_line in self.line_ids.filtered(lambda l: l.user_id.id == pl.user_id.id and l.status not in ('rejected', 'paid')):
-                    if rem_deduct <= 0:
-                        break
-                    curr_amt = new_line.approved_amount or new_line.amount or 0.0
-                    deduct = min(curr_amt, rem_deduct)
-                    if deduct > 0:
-                        new_line.sudo().write({'recovery_deduction': (new_line.recovery_deduction or 0.0) + deduct})                        
-                        rem_deduct -= deduct
+                total_settled += actual_deducted
 
         self.invalidate_recordset()
         self._compute_employee_pending_recovery_html()
