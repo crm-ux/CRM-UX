@@ -6,6 +6,7 @@ import { ControlPanel } from "@web/search/control_panel/control_panel";
 import { FormController } from "@web/views/form/form_controller";
 import { ListController } from "@web/views/list/list_controller";
 import { KanbanController } from "@web/views/kanban/kanban_controller";
+import { CalendarController } from "@web/views/calendar/calendar_controller";
 import { useService } from "@web/core/utils/hooks";
 import { useState, onWillStart, onMounted, onWillUnmount } from "@odoo/owl";
 import { rpc } from "@web/core/network/rpc";
@@ -1611,3 +1612,10 @@ if (typeof window !== "undefined") {
         });
     }
 }
+
+patch(CalendarController.prototype, {
+    get currentDate() {
+        const res = super.currentDate;
+        return typeof res === "string" ? res.replace(/(\b\d{4})\s+\1$/, "$1") : res;
+    },
+});
