@@ -3122,9 +3122,9 @@ button[class*="import_template"] i,
 .o_datetime_picker .o_today>div,
 .o_datetime_picker .o_selected>div {
     aspect-ratio: 1 / 1;
-    width: 26px !important;
-    height: 26px !important;
-    line-height: 26px !important;
+    width: 75% !important;
+    height: auto !important;
+    /* line-height: 26px !important; */
     padding: 0 !important;
     margin: auto !important;
     display: inline-flex !important;
