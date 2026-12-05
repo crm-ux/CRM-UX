@@ -3123,7 +3123,7 @@ button[class*="import_template"] i,
 .o_datetime_picker .o_selected>div {
     aspect-ratio: 1 / 1;
     width: 75% !important;
-    height: auto !important;
+    height: 75% !important;
     /* line-height: 26px !important; */
     padding: 0 !important;
     margin: auto !important;
