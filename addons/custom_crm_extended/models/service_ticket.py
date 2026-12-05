@@ -5296,33 +5296,11 @@ class ServiceTicketVoucherBatchRecoveryWizard(models.TransientModel):
             eff_reason = (w_line.custom_reason or '').strip() or (self.reason or '').strip() or "Excess recovery claimed"
             v_line.sudo().write({
                 'amount_to_recover': w_line.recovery_amount,
-                'amount_recovered': w_line.recovery_amount,
-                'recovery_status': 'recovered',
+                'amount_recovered': 0.0,
+                'recovery_status': 'pending',
                 'recovery_reason': eff_reason,
                 'is_selected_for_recovery': False,
             })
-            self.env['service.ticket.voucher.recovery.settlement'].create({
-                'voucher_line_id': v_line.id,
-                'amount': w_line.recovery_amount,
-                'settlement_date': fields.Date.context_today(self),
-                'settlement_type': 'direct_payback',
-                'payment_mode': 'cash',
-                'reference': 'Claimed via Batch Recovery',
-                'notes': eff_reason,
-                'settled_by_user_id': self.env.user.id,
-                'linked_batch_id': self.batch_id.id if self.batch_id else (v_line.batch_id.id if v_line.batch_id else False),
-            })
-
-        batch_to_update = self.batch_id or self.line_ids.mapped('voucher_line_id.batch_id')
-        if batch_to_update:
-            batch_to_update.invalidate_recordset()
-            batch_to_update._compute_batch_recovery_totals()
-            batch_to_update._compute_status()
-
-        summary_lines = [
-            f"• {wl.voucher_line_id.user_id.name or 'Employee'} ({wl.voucher_line_id.expense_type_id.name or 'Expense'}): Recovered ₹{wl.recovery_amount:,.2f} — {wl.custom_reason or self.reason}"
-            for wl in self.line_ids
-        ]
         msg = f"<b>Excess Payment Recovered (₹{self.total_recovery_amount:,.2f})</b><br/>" \
               f"<b>Reason:</b> {self.reason}<br/>" + "<br/>".join(summary_lines)
         if batch_to_update:
