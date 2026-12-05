@@ -1614,6 +1614,17 @@ if (typeof window !== "undefined") {
 }
 
 patch(CalendarController.prototype, {
+    setup() {
+        super.setup(...arguments);
+        const fixHeaderYear = () => {
+            document.querySelectorAll(".o_calendar_header h5").forEach((h5) => {
+                if (h5.textContent) {
+                    h5.textContent = h5.textContent.replace(/(\b\d{4})\s+\1\b/g, "$1");
+                }
+            });
+        };
+        onMounted(fixHeaderYear);
+    },
     get currentDate() {
         const res = super.currentDate;
         return typeof res === "string" ? res.replace(/(\b\d{4})\s+\1$/, "$1") : res;
