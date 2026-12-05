@@ -5291,6 +5291,7 @@ class ServiceTicketVoucherBatchRecoveryWizard(models.TransientModel):
             if not has_common_reason and not (w_line.custom_reason or '').strip():
                 raise UserError(_("Please provide a Common Reason at the top or a Reject Reason for each selected line."))
 
+        summary_lines = []
         for w_line in self.line_ids:
             v_line = w_line.voucher_line_id
             eff_reason = (w_line.custom_reason or '').strip() or (self.reason or '').strip() or "Excess recovery claimed"
@@ -5301,6 +5302,7 @@ class ServiceTicketVoucherBatchRecoveryWizard(models.TransientModel):
                 'recovery_reason': eff_reason,
                 'is_selected_for_recovery': False,
             })
+            summary_lines.append(f"• {v_line.user_id.name}: ₹{w_line.recovery_amount:,.2f} ({eff_reason})")
         msg = f"<b>Excess Payment Recovered (₹{self.total_recovery_amount:,.2f})</b><br/>" \
               f"<b>Reason:</b> {self.reason}<br/>" + "<br/>".join(summary_lines)
         if batch_to_update:
