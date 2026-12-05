@@ -18,7 +18,7 @@
             </button>
 
             <!-- 2nd B: Unscheduled Tasks Button -->
-            <button class="btn btn-secondary ms-1 crm_btn_unscheduled_tasks"
+            <button class="btn btn-secondary crm_btn_unscheduled_tasks"
                     t-if="canShowTaskCalendarNewButton"
                     t-on-click="toggleUnscheduledTasksModal">
                 <i class="fa fa-tasks me-1" style="color: #0b3d91 !important;"></i>
