@@ -39,9 +39,9 @@
                         <group col="2">
                             <field name="company_id" string="Our Company" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                             <!-- Admin: can create new company -->
-                            <field name="partner_company_id" string="Company Name" domain="[('is_company', '=', True)]" placeholder="Select or type company name..." options="{'quick_create': True, 'no_open': False}" invisible="not is_admin" required="e1_company"/>
+                            <field name="partner_company_id" string="Company Name" domain="[('is_company', '=', True), ('parent_id', '=', False)]" placeholder="Select or type company name..." options="{'quick_create': True, 'no_open': False}" invisible="not is_admin" required="e1_company"/>
                             <!-- Non-admin: no create allowed -->
-                            <field name="partner_company_id" string="Company Name" domain="[('is_company', '=', True)]" placeholder="Select or type company name..." options="{'no_create': True, 'no_create_edit': True, 'no_open': True}" invisible="is_admin" required="e1_company"/>
+                            <field name="partner_company_id" string="Company Name" domain="[('is_company', '=', True), ('parent_id', '=', False)]" placeholder="Select or type company name..." options="{'no_create': True, 'no_create_edit': True, 'no_open': True}" invisible="is_admin" required="e1_company"/>
                         </group>
                         <group col="2">
                             <field name="name" string="Lead Name" placeholder="e.g. 50 MCB Units - ABC Electricals" required="e1_name"/>
