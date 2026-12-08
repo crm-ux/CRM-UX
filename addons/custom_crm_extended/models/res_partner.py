@@ -82,6 +82,7 @@ class ResPartner(models.Model):
         for vals in vals_list:
             if vals.get('parent_id'):
                 vals['is_company'] = False
+                vals['company_type'] = 'person'
         return super(ResPartner, self).create(vals_list)
 
     def write(self, vals):
