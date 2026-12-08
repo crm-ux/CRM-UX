@@ -515,7 +515,7 @@ class SaleOrder(models.Model):
             'quote_name': self.x_draft_quote_name or self.name or '',
             'quote_date': self.x_draft_quote_date or (self.date_order.date() if self.date_order else fields.Date.today()),
             'valid_until': self.x_draft_valid_until or self.validity_date,
-            'subject': (order.x_draft_subject.strip() if (order.x_draft_subject and order.x_draft_subject.strip() != 'Quotation for Products / Services') else False) or (order.opportunity_id.name if order.opportunity_id else False) or 'Quotation for Products / Services',
+            'subject': (self.x_draft_subject.strip() if (self.x_draft_subject and self.x_draft_subject.strip() != 'Quotation for Products / Services') else False) or (self.opportunity_id.name if self.opportunity_id else False) or 'Quotation for Products / Services',
             'x_gst_included': self.x_draft_gst_included if has_draft else self.x_gst_included,
             'best_offer_for': self.x_draft_best_offer or '',
             'technical_specs_html': self.x_draft_tech_specs or False,
