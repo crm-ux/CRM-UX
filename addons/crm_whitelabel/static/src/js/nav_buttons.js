@@ -346,12 +346,17 @@ patch(ControlPanel.prototype, {
             if (!window._crm_clean_base_domains[actionKey]) {
                 // Strip any existing employee filter domain fragments
                 const raw = Array.isArray(currentAction.domain) ? currentAction.domain : [];
-                window._crm_clean_base_domains[actionKey] = raw.filter(item => {
-                    if (Array.isArray(item)) {
-                        return !['user_id', 'x_assign_to_id', 'create_uid', 'engineer_id'].includes(item[0]);
+                let strippedEmp = false;
+                const filtered = raw.filter(item => {
+                    if (Array.isArray(item) && ['user_id', 'x_assign_to_id', 'create_uid', 'engineer_id'].includes(item[0])) {
+                        strippedEmp = true;
+                        return false;
                     }
                     return true;
                 });
+                window._crm_clean_base_domains[actionKey] = strippedEmp
+                    ? filtered.filter(item => Array.isArray(item))
+                    : filtered;
             }
 
             const baseDomain = [...window._crm_clean_base_domains[actionKey]];
