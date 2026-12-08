@@ -728,6 +728,9 @@ button.o_form_button_cancel::after,
 }
 
 /* Modals & Dialogs Discard / Cancel button: strictly restore normal text button (prevent 0 font-size) */
+.o_dialog .o_form_button_save,
+.modal .o_form_button_save,
+.modal-footer .o_form_button_save,
 .o_dialog .o_form_button_cancel,
 .modal .o_form_button_cancel,
 .modal-footer .o_form_button_cancel {
