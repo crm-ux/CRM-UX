@@ -79,6 +79,9 @@ class ResPartner(models.Model):
         if (not active_model or active_model == 'res.partner') and not user._is_admin() and not user.has_group('base.group_system'):
             if not self._user_can('perm_customer_create', False):
                 raise UserError(_("Access Denied: You do not have permission to create Customer / Contact records."))
+        for vals in vals_list:
+            if vals.get('parent_id'):
+                vals['is_company'] = False
         return super(ResPartner, self).create(vals_list)
 
     def write(self, vals):
