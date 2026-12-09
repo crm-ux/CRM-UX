@@ -639,6 +639,16 @@ class SaleOrder(models.Model):
 
     def write(self, vals):
         result = super().write(vals)
+        if not self.env.context.get('skip_lead_quote_sync') and ('user_id' in vals or 'x_assign_to_id' in vals):
+            lead_sync = {}
+            if 'user_id' in vals:
+                lead_sync['user_id'] = vals['user_id']
+            if 'x_assign_to_id' in vals:
+                lead_sync['x_assign_to_id'] = vals['x_assign_to_id']
+            if lead_sync:
+                for order in self.sudo():
+                    if order.opportunity_id:
+                        order.opportunity_id.with_context(skip_lead_quote_sync=True).write(lead_sync)
         if 'x_gst_included' in vals:
             for line in self.order_line.filtered(lambda l: not l.display_type):
                 if vals['x_gst_included']:
