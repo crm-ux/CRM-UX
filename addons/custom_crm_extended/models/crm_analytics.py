@@ -77,7 +77,7 @@ class DashboardStats(models.Model):
             else:
                 allowed_uids = target_user._get_accessible_user_ids('perm_lead_quote')
                 # Strictly filter by assigned user_id (Salesperson) only
-                user_filter = [('user_id', 'in', allowed_uids)]
+                user_filter = ['|', ('user_id', 'in', allowed_uids), ('x_assign_to_id', 'in', allowed_uids)]
 
         # Lead stage counts (evaluated with sudo to avoid double-filtering with ir.rule)
         lead_domain = [('active', '=', True)] + company_filter + user_filter
@@ -480,7 +480,7 @@ class DashboardStats(models.Model):
             perm = target_user.perm_lead_quote or (target_user.crm_job_id.perm_lead_quote if target_user.crm_job_id else 'own')
             if perm not in ('all', 'admin'):
                 allowed_uids = target_user._get_accessible_user_ids('perm_lead_quote')
-                user_filter = [('user_id', 'in', allowed_uids)]
+                user_filter = ['|', ('user_id', 'in', allowed_uids), ('x_assign_to_id', 'in', allowed_uids)]
 
         # 3. Query leads
         lead_domain = [('active', '=', True)] + company_filter + user_filter
@@ -562,7 +562,7 @@ class DashboardStats(models.Model):
             perm = target_user.perm_lead_quote or (target_user.crm_job_id.perm_lead_quote if target_user.crm_job_id else 'own')
             if perm not in ('all', 'admin'):
                 allowed_uids = target_user._get_accessible_user_ids('perm_lead_quote')
-                user_filter = [('user_id', 'in', allowed_uids)]
+                user_filter = ['|', ('user_id', 'in', allowed_uids), ('x_assign_to_id', 'in', allowed_uids)]
 
         # 3. Query quotes linked to active pipeline deals (last 5 stages: Quotes, Sent, Negotiation, Order Expected, Won)
         quote_domain = [
