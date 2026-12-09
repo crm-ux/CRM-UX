@@ -233,6 +233,9 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="x_assign_to_id" string="Assign To"/>
+            </xpath>
             <xpath expr="//field[@name='tax_totals']" position="attributes">
                 <attribute name="invisible">x_flat_discount_pct != 0 or x_flat_discount != 0</attribute>
             </xpath>

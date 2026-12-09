@@ -28,6 +28,8 @@ class SaleOrder(models.Model):
     """
     _inherit = 'sale.order'
 
+    x_assign_to_id = fields.Many2one('res.users', string='Assign To', tracking=True)
+
     @api.model
     def _user_can(self, perm_name, default=False):
         user = self.env.user
@@ -251,8 +253,13 @@ class SaleOrder(models.Model):
             if not order.opportunity_id:
                 continue
 
-            # If partner or contact person changed on quote, sync back to linked CRM Lead
+            # If partner, contact person, salesperson, or assigned person changed on quote, sync back to linked CRM Lead
             lead_sync = {}
+            if not self.env.context.get('skip_lead_quote_sync'):
+                if 'user_id' in vals:
+                    lead_sync['user_id'] = vals['user_id']
+                if 'x_assign_to_id' in vals:
+                    lead_sync['x_assign_to_id'] = vals['x_assign_to_id']
             if 'partner_id' in vals and order.partner_id:
                 lead_sync['partner_id'] = order.partner_id.id
                 lead_sync['partner_name'] = order.partner_id.name or ''
@@ -1219,6 +1226,8 @@ class SaleOrderLineExtended(models.Model):
 class SaleOrderAutoSection(models.Model):
     _inherit = 'sale.order'
 
+    x_assign_to_id = fields.Many2one('res.users', string='Assign To', tracking=True)
+
     @staticmethod
     def _extract_product_internal_notes(product):
         """Convert product.description (Internal Notes) HTML into clean multi-line text with bullets, preserving tables."""
@@ -1296,6 +1305,8 @@ class SaleOrderAutoSection(models.Model):
 
 class SaleOrderSettings(models.Model):
     _inherit = 'sale.order'
+
+    x_assign_to_id = fields.Many2one('res.users', string='Assign To', tracking=True)
 
     @api.model
     def _user_can(self, perm_name, default=False):

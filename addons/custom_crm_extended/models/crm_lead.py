@@ -505,13 +505,7 @@ class CrmLead(models.Model):
         for rec in self:
             rec.x_stage_sequence = rec.stage_id.sequence if rec.stage_id else 0
 
-    @api.onchange('x_assign_to_id')
-    def _onchange_assign_to_id(self):
-        if self.x_assign_to_id:
-            # Store original owner before changing user_id
-            if not self.x_original_owner_id:
-                self.x_original_owner_id = self.user_id
-            self.user_id = self.x_assign_to_id
+    # Keep user_id (Lead Owner / Salesperson) and x_assign_to_id (Assign To) independent
 
 
 
@@ -623,16 +617,7 @@ class CrmLead(models.Model):
             self.with_context(bypass_stage_lock=True).write({'stage_id': stage.id})
 
     def write(self, vals):
-        # 1. Keep x_assign_to_id and user_id in sync
-        if 'x_assign_to_id' in vals and vals.get('x_assign_to_id'):
-            vals['user_id'] = vals['x_assign_to_id']
-        elif 'user_id' in vals and vals.get('user_id') and 'x_assign_to_id' not in vals:
-            vals['x_assign_to_id'] = vals['user_id']
-        elif 'x_assign_to_id' in vals and not vals.get('x_assign_to_id'):
-            if 'user_id' not in vals:
-                pass  # Keep user_id as creator/current owner
-
-        # 2. Track last modified by
+        # 1. Track last modified by
         if self.env.user and self.env.user.id != 1 and 'x_last_modified_by_id' not in vals:
             vals['x_last_modified_by_id'] = self.env.user.id
 
@@ -663,7 +648,19 @@ class CrmLead(models.Model):
                     if tech_stage:
                         super(CrmLead, rec).write({'stage_id': tech_stage.id})
 
-        # 5. Notify assigned user if assignment changed
+        # 5. Two-way sync user_id & x_assign_to_id to Quotations (if any exist)
+        if not self.env.context.get('skip_lead_quote_sync') and ('user_id' in vals or 'x_assign_to_id' in vals):
+            sync_vals = {}
+            if 'user_id' in vals:
+                sync_vals['user_id'] = vals['user_id']
+            if 'x_assign_to_id' in vals:
+                sync_vals['x_assign_to_id'] = vals['x_assign_to_id']
+            if sync_vals:
+                for rec in self.sudo():
+                    if rec.order_ids:
+                        rec.order_ids.with_context(skip_lead_quote_sync=True).write(sync_vals)
+
+        # 6. Notify assigned user if assignment changed
         if 'user_id' in vals or 'x_assign_to_id' in vals:
             for rec in self.sudo():
                 assigned_user = rec.x_assign_to_id or rec.user_id

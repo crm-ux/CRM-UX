@@ -60,7 +60,7 @@
             <field name="perm_create" eval="False"/>
             <field name="perm_unlink" eval="True"/>
             <field name="domain_force">
-                user._get_hierarchy_domain('perm_lead_quote', 'user_id')
+                ['|'] + user._get_hierarchy_domain('perm_lead_quote', 'user_id') + [('x_assign_to_id', '=', user.id)]
             </field>
         </record>
 
@@ -74,7 +74,7 @@
             <field name="perm_create" eval="False"/>
             <field name="perm_unlink" eval="True"/>
             <field name="domain_force">
-                user._get_hierarchy_domain('perm_lead_quote', 'user_id')
+                ['|'] + user._get_hierarchy_domain('perm_lead_quote', 'user_id') + [('x_assign_to_id', '=', user.id)]
             </field>
         </record>
 
@@ -88,7 +88,7 @@
             <field name="perm_create" eval="False"/>
             <field name="perm_unlink" eval="True"/>
             <field name="domain_force">
-                user._get_hierarchy_domain('perm_lead_quote', 'order_id.user_id')
+                ['|'] + user._get_hierarchy_domain('perm_lead_quote', 'order_id.user_id') + [('order_id.x_assign_to_id', '=', user.id)]
             </field>
         </record>
 
