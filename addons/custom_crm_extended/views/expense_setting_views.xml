@@ -380,6 +380,7 @@
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
                     <field name="active" invisible="1"/>
                     <field name="employee_pending_recovery_html" widget="html" readonly="1" invisible="not employee_pending_recovery_html"/>
+                    <field name="duplicate_date_warning_html" widget="html" readonly="1" invisible="not duplicate_date_warning_html"/>
                     
                     <div class="oe_title mb-3">
                         <h1>

@@ -2752,6 +2752,62 @@ class ServiceTicketVoucherLine(models.Model):
                     </div>
                 </div>
             '''
+
+    @api.depends('line_ids.expense_date', 'line_ids.expense_end_date', 'line_ids.user_id', 'status')
+    def _compute_duplicate_date_warning_html(self):
+        for rec in self:
+            if not rec.id or rec.status == 'draft' or not rec.line_ids:
+                rec.duplicate_date_warning_html = False
+                continue
+
+            warnings = []
+            seen_pairs = set()
+            for line in rec.line_ids:
+                if not line.user_id or not line.expense_date:
+                    continue
+                s_dt = line.expense_date
+                e_dt = line.expense_end_date or line.expense_date
+                earlier_lines = self.env['service.ticket.voucher.line'].sudo().search([
+                    ('batch_id', '!=', rec.id),
+                    ('batch_id', '!=', False),
+                    ('user_id', '=', line.user_id.id),
+                    ('status', 'not in', ('draft', 'rejected')),
+                    ('expense_date', '<=', e_dt),
+                ])
+                for other in earlier_lines:
+                    o_end = other.expense_end_date or other.expense_date
+                    if o_end < s_dt:
+                        continue
+                    # Only flag if the other voucher was submitted/created earlier
+                    is_earlier = (
+                        (other.batch_id.create_date and rec.create_date and other.batch_id.create_date < rec.create_date)
+                        or (other.batch_id.create_date == rec.create_date and other.batch_id.id < rec.id)
+                    )
+                    if not is_earlier:
+                        continue
+                    pair_key = (line.id, other.batch_id.id)
+                    if pair_key in seen_pairs:
+                        continue
+                    seen_pairs.add(pair_key)
+                    s_str = s_dt.strftime('%d/%m/%Y')
+                    e_str = e_dt.strftime('%d/%m/%Y')
+                    os_str = other.expense_date.strftime('%d/%m/%Y')
+                    oe_str = o_end.strftime('%d/%m/%Y')
+                    d_range = s_str if s_str == e_str else f"{s_str} - {e_str}"
+                    o_range = os_str if os_str == oe_str else f"{os_str} - {oe_str}"
+                    warnings.append(
+                        f"<li><b>{line.user_id.name}</b> ({d_range}) overlaps with earlier voucher "
+                        f"<b>{other.batch_id.name}</b> ({o_range})</li>"
+                    )
+            if warnings:
+                rec.duplicate_date_warning_html = f'''
+                    <div class="alert alert-danger py-2 px-3 mb-3" role="alert" style="border: 1.5px solid #dc2626; background: #fef2f2; color: #991b1b; border-radius: 6px; font-size: 13px;">
+                        <div class="fw-bold mb-1"><i class="fa fa-exclamation-circle me-1"></i> Duplicate / Overlapping Expense Date Notice:</div>
+                        <ul class="mb-0 ps-3">{"".join(warnings)}</ul>
+                    </div>
+                '''
+            else:
+                rec.duplicate_date_warning_html = False
     status = fields.Selection([
         ('draft', 'Draft'),
         ('submitted', 'Submitted'),
@@ -4448,6 +4504,7 @@ class ServiceTicketVoucherBatch(models.Model):
         return mgr.id if mgr else (approver.id if approver else False)
 
     expense_manager_id = fields.Many2one('res.users', string='Approver', compute='_compute_expense_manager_id', store=True, readonly=False, default=_default_expense_manager_id)
+    duplicate_date_warning_html = fields.Html(string="Duplicate / Overlapping Date Warning", compute='_compute_duplicate_date_warning_html', store=False)
 
     @api.onchange('user_id')
     def _onchange_user_id_approver(self):
