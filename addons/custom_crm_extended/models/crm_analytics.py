@@ -543,7 +543,7 @@ class DashboardStats(models.Model):
             'won_values': quad_won,
             'matrix_values': quad_won,
             'user_filter_applied': bool(user_filter),
-            'allowed_uids': user_filter[0][2] if user_filter else [],
+            'allowed_uids': allowed_uids if user_filter else [],
         }
 
     @api.model
@@ -672,6 +672,6 @@ class DashboardStats(models.Model):
             'discounted_quotes_count': discounted_quotes_count,
             'tiers': tiers,
             'final_quote_ids': final_quote_ids,
-            'allowed_uids': user_filter[0][2] if user_filter else [],
+            'allowed_uids': allowed_uids if user_filter else [],
             'user_filter_applied': bool(user_filter),
         }

@@ -19,10 +19,10 @@ import { user } from "@web/core/user";
 registry.category("error_handlers").add("missing_record_error_handler", ({ error, env }) => {
     const errorStr = (error?.message || error?.cause?.message || error?.toString() || "").toLowerCase();
     const isMissing = errorStr.includes("cannot be found") ||
-                      errorStr.includes("might have been deleted") ||
-                      errorStr.includes("missingerror") ||
-                      error?.name === "FetchRecordError" ||
-                      error?.cause?.name === "FetchRecordError";
+        errorStr.includes("might have been deleted") ||
+        errorStr.includes("missingerror") ||
+        error?.name === "FetchRecordError" ||
+        error?.cause?.name === "FetchRecordError";
     if (isMissing) {
         try {
             if (env?.services?.notification) {
@@ -59,7 +59,6 @@ patch(RelationalModel.prototype, {
 });
 
 // Centralized Interceptor: Convert Missing Record error notifications into clean Modal Popup
-// Centralized In-Page 404 Screen for Missing Records across ALL models
 patch(notificationService, {
     start(env) {
         const originalNotification = super.start(...arguments);
