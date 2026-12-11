@@ -617,7 +617,7 @@ class ServiceTicket(models.Model):
     @api.depends('voucher_batch_ids', 'voucher_batch_ids.line_ids', 'voucher_batch_ids.name', 'voucher_batch_ids.total_amount', 'voucher_batch_ids.status')
     def _compute_submitted_vouchers_html(self):
         for rec in self:
-            rec._separate_mixed_voucher_batches()
+            rec.sudo()._separate_mixed_voucher_batches()
             batches = rec.voucher_batch_ids.filtered(lambda b: b.line_ids).sorted(key=lambda b: (b.submission_date or fields.Date.today(), b.id), reverse=True)
             if not batches:
                 rec.submitted_vouchers_html = False
@@ -1345,7 +1345,7 @@ class ServiceTicket(models.Model):
             names = []
             has_draft = False
             total_amt = 0.0
-            draft_lines = rec.voucher_line_ids.filtered(lambda l: l.status == 'draft')
+            draft_lines = rec.sudo().voucher_line_ids.filtered(lambda l: l.status == 'draft')
             for line in draft_lines:
                 has_draft = True
                 total_amt += line.amount or 0.0
