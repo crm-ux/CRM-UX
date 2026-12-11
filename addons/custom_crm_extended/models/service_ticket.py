@@ -593,20 +593,20 @@ class ServiceTicket(models.Model):
     @api.depends('submitted_voucher_line_ids')
     def _compute_has_submitted_vouchers(self):
         for rec in self:
-            rec.has_submitted_vouchers = bool(rec.submitted_voucher_line_ids)
+            rec.has_submitted_vouchers = bool(rec.sudo().submitted_voucher_line_ids)
 
     submitted_voucher_names = fields.Char(compute='_compute_submitted_voucher_names', string='Voucher IDs')
 
     @api.depends('voucher_batch_ids', 'voucher_batch_ids.name')
     def _compute_submitted_voucher_names(self):
         for rec in self:
-            names = [b.name for b in rec.voucher_batch_ids if b.name]
+            names = [b.name for b in rec.sudo().voucher_batch_ids if b.name]
             rec.submitted_voucher_names = ", ".join(names) if names else ''
 
     @api.depends('voucher_batch_ids', 'voucher_batch_ids.line_ids')
     def _compute_has_submitted_batches(self):
         for rec in self:
-            rec.has_submitted_batches = any(batch.line_ids for batch in rec.voucher_batch_ids)
+            rec.has_submitted_batches = any(batch.line_ids for batch in rec.sudo().voucher_batch_ids)
 
     submitted_vouchers_html = fields.Html(
         string='Submitted Expenses Display',
