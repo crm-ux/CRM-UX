@@ -468,7 +468,8 @@ class CrmTaskManagement(models.Model):
             count += 1
 
     @api.model
-    def action_auto_generate_all_recurring(self):
+    @api.model
+    def action_auto_generate_all_recurring(self, *args):
         """Finds all recurring tasks that don't have future occurrences yet and creates them."""
         recurring_tasks = self.sudo().search([
             ('is_recurring', '=', True),

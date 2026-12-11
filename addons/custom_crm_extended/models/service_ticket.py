@@ -5308,7 +5308,6 @@ class ServiceTicketVoucherPaybackWizard(models.TransientModel):
                 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             }
         }
-    
 
 class ServiceTicketVoucherBatchRecoveryWizard(models.TransientModel):
     _name = 'service.ticket.voucher.batch.recovery.wizard'
