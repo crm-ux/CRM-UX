@@ -4450,7 +4450,7 @@ class ServiceTicketVoucherBatch(models.Model):
     expense_manager_id = fields.Many2one('res.users', string='Approver', compute='_compute_expense_manager_id', store=True, readonly=False, default=_default_expense_manager_id)
     duplicate_date_warning_html = fields.Html(string="Duplicate / Overlapping Date Warning", compute='_compute_duplicate_date_warning_html', store=False)
 
-    @api.depends('line_ids.expense_date', 'line_ids.expense_end_date', 'line_ids.user_id', 'status')
+    @api.depends('line_ids.expense_date', 'line_ids.expense_date_to', 'line_ids.user_id', 'status')
     def _compute_duplicate_date_warning_html(self):
         for rec in self:
             if not rec.id or rec.status == 'draft' or not rec.line_ids:
@@ -4463,7 +4463,7 @@ class ServiceTicketVoucherBatch(models.Model):
                 if not line.user_id or not line.expense_date:
                     continue
                 s_dt = line.expense_date
-                e_dt = line.expense_end_date or line.expense_date
+                e_dt = line.expense_date_to or line.expense_date
                 earlier_lines = self.env['service.ticket.voucher.line'].sudo().search([
                     ('batch_id', '!=', rec.id),
                     ('batch_id', '!=', False),
@@ -4472,7 +4472,7 @@ class ServiceTicketVoucherBatch(models.Model):
                     ('expense_date', '<=', e_dt),
                 ])
                 for other in earlier_lines:
-                    o_end = other.expense_end_date or other.expense_date
+                    o_end = other.expense_date_to or other.expense_date
                     if o_end < s_dt:
                         continue
                     is_earlier = (
