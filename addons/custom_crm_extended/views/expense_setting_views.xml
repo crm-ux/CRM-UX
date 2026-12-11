@@ -334,6 +334,7 @@
                 <field name="active" column_invisible="1"/>
                 <field name="name" string="Voucher ID" class="fw-bold text-crm-blue"/>
                 <field name="expense_dates" string="Expense Date(s)"/>
+                <field name="create_date" string="Submitted Date" optional="show"/>
                 <field name="create_date" string="Submitted Date" optional="hide"/>
                 <field name="voucher_type" string="Category" widget="badge" decoration-info="voucher_type == 'ticket'" decoration-muted="voucher_type == 'general'"/>
                 <field name="ticket_id" string="Service Ticket" options="{'no_open': True}"/>
@@ -719,6 +720,7 @@
                 <field name="active" column_invisible="1"/>
                 <field name="name" string="Voucher ID" class="fw-bold text-crm-blue"/>
                 <field name="expense_dates" string="Expense Date(s)"/>
+                <field name="create_date" string="Submitted Date" optional="show"/>
                 <field name="voucher_type" string="Category" widget="badge" decoration-info="voucher_type == 'ticket'" decoration-muted="voucher_type == 'general'"/>
                 <field name="ticket_id" string="Service Ticket" options="{'no_open': True}"/>
                 <field name="user_id" string="Employee" widget="many2one_avatar_user" options="{'no_open': True}"/>
