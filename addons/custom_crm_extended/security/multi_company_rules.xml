@@ -98,7 +98,7 @@
             <field name="model_id" ref="model_service_ticket"/>
             <field name="global" eval="True"/>
             <field name="domain_force">
-                user._get_hierarchy_domain('perm_service_ticket', 'engineer_id')
+                ['|'] + user._get_hierarchy_domain('perm_service_ticket', 'engineer_id') + [('engineer_id', '=', False)]
             </field>
         </record>
 
