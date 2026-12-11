@@ -618,7 +618,7 @@ class ServiceTicket(models.Model):
     def _compute_submitted_vouchers_html(self):
         for rec in self:
             rec.sudo()._separate_mixed_voucher_batches()
-            batches = rec.voucher_batch_ids.filtered(lambda b: b.line_ids).sorted(key=lambda b: (b.submission_date or fields.Date.today(), b.id), reverse=True)
+            batches = rec.voucher_batch_ids.filtered(lambda b: b.sudo().line_ids).sorted(key=lambda b: (b.submission_date or fields.Date.today(), b.id), reverse=True)
             if not batches:
                 rec.submitted_vouchers_html = False
                 continue
