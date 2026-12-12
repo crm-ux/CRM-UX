@@ -515,6 +515,14 @@ class ServiceTicket(models.Model):
 
     # Assignment & Schedule
     engineer_id = fields.Many2one('res.users', string='Assigned Engineer', tracking=True)
+    supporting_engineer_ids = fields.Many2many(
+        'res.users',
+        'service_ticket_supporting_engineer_rel',
+        'ticket_id',
+        'user_id',
+        string='Supporting Engineers',
+        tracking=True,
+    )
     engineer_contact = fields.Char(string='Engineer Contact')
     engineer_email = fields.Char(string='Engineer Email')
     visit_date = fields.Date(string='Visit Date', tracking=True)
@@ -4459,6 +4467,21 @@ class ServiceTicketVoucherBatch(models.Model):
 
             warnings = []
             seen_pairs = set()
+            if rec.ticket_id:
+                allowed_ticket_uids = set()
+                if rec.ticket_id.engineer_id:
+                    allowed_ticket_uids.add(rec.ticket_id.engineer_id.id)
+                allowed_ticket_uids.update(rec.ticket_id.supporting_engineer_ids.ids)
+                if allowed_ticket_uids:
+                    unassigned_emps = []
+                    for line in rec.line_ids:
+                        if line.user_id and line.user_id.id not in allowed_ticket_uids and line.user_id.name not in unassigned_emps:
+                            unassigned_emps.append(line.user_id.name)
+                    if unassigned_emps:
+                        t_name = rec.ticket_id.ticket_id or rec.ticket_id.name
+                        warnings.append(
+                            f"<li><b>{', '.join(unassigned_emps)}</b> not assigned on Ticket <b>{t_name}</b> (not Assigned Engineer or Supporting Engineer).</li>"
+                        )
             for line in rec.line_ids:
                 if not line.user_id or not line.expense_date:
                     continue
@@ -4515,6 +4538,21 @@ class ServiceTicketVoucherBatch(models.Model):
 
             warnings = []
             seen_pairs = set()
+            if rec.ticket_id:
+                allowed_ticket_uids = set()
+                if rec.ticket_id.engineer_id:
+                    allowed_ticket_uids.add(rec.ticket_id.engineer_id.id)
+                allowed_ticket_uids.update(rec.ticket_id.supporting_engineer_ids.ids)
+                if allowed_ticket_uids:
+                    unassigned_emps = []
+                    for line in rec.line_ids:
+                        if line.user_id and line.user_id.id not in allowed_ticket_uids and line.user_id.name not in unassigned_emps:
+                            unassigned_emps.append(line.user_id.name)
+                    if unassigned_emps:
+                        t_name = rec.ticket_id.ticket_id or rec.ticket_id.name
+                        warnings.append(
+                            f"<li><b>{', '.join(unassigned_emps)}</b> not assigned on Ticket <b>{t_name}</b> (not Assigned Engineer or Supporting Engineer).</li>"
+                        )
             for line in rec.line_ids:
                 if not line.user_id or not line.expense_date:
                     continue

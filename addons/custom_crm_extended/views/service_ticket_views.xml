@@ -67,6 +67,7 @@
                         </group>
                         <group string="Assignment &amp; Schedule">
                             <field name="engineer_id"/>
+                            <field name="supporting_engineer_ids" widget="many2many_tags" options="{'no_create': True}"/>
                             <field name="engineer_contact"/>
                             <field name="engineer_email"/>
                             <field name="visit_date"/>
