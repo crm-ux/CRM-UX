@@ -956,6 +956,14 @@ button.o_form_button_cancel::after,
     box-sizing: border-box !important;
 }
 
+.o_list_renderer .table-responsive {
+    overflow-x: auto !important;
+}
+
+.o_list_renderer .o_list_table {
+    min-width: 100%;
+}
+
 /* Ensure the column-picker button has proper breathing room and isn't clipped */
 .o_list_table th:last-child {
     padding-right: clamp(8px, 1vw, 16px) !important;
