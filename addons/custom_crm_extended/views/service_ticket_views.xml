@@ -67,9 +67,9 @@
                         </group>
                         <group string="Assignment &amp; Schedule">
                             <field name="engineer_id"/>
-                            <field name="supporting_engineer_ids" widget="many2many_tags" options="{'no_create': True}"/>
                             <field name="engineer_contact"/>
                             <field name="engineer_email"/>
+                            <field name="supporting_engineer_ids" widget="many2many_tags" options="{'no_create': True}"/>
                             <field name="visit_date"/>
                             <label for="report_number" string="Report No."/>
                             <div class="d-flex align-items-center gap-1 crm_invoice_field_box">
