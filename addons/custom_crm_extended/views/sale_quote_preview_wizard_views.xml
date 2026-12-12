@@ -24,7 +24,7 @@
                         </group>
                     </group>
                     <separator string="Terms &amp; Conditions"/>
-                    <field name="selected_term_ids" widget="many2many_checkboxes" nolabel="1"/>
+                    <field name="selected_term_ids" widget="many2many_checkboxes" nolabel="1" invisible="1"/>
                     <separator string="Technical Specifications (optional)" invisible="1"/>
                     <field name="technical_specs_html" widget="html" nolabel="1" placeholder="Add technical specifications here..." invisible="1"/>
                     <separator string="Quote Images (optional)" invisible="1"/>

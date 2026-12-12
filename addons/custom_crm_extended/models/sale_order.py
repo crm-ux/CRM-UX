@@ -514,7 +514,7 @@ class SaleOrder(models.Model):
         has_draft = bool(self.x_draft_term_ids or self.x_draft_quote_name or self.x_draft_best_offer or self.x_draft_tech_specs)
         wizard_vals = {
             'order_id': self.id,
-            'selected_term_ids': [(6, 0, self.x_draft_term_ids.ids)] if self.x_draft_term_ids else [(6, 0, saved_terms.ids)],
+            'selected_term_ids': [(5, 0, 0)],
             'seller_name': self.company_id.name or '',
             'buyer_name': self.x_draft_buyer_name or self.partner_id.name or '',
             'contact_person': self.x_draft_contact_person or self.x_contact_person_id.name or self.x_contact_person or '',
