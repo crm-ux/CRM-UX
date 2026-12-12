@@ -239,6 +239,9 @@
             <xpath expr="//field[@name='tax_totals']" position="attributes">
                 <attribute name="invisible">x_flat_discount_pct != 0 or x_flat_discount != 0</attribute>
             </xpath>
+            <xpath expr="//field[@name='note']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
         </field>
     </record>
 
