@@ -312,7 +312,7 @@ class SaleQuotePreviewWizard(models.TransientModel):
             'quote_name': order.x_draft_quote_name or order.name or '',
             'quote_date': order.x_draft_quote_date or (order.date_order.date() if order.date_order else fields.Date.today()),
             'valid_until': order.x_draft_valid_until or order.validity_date,
-            'subject': (order.x_draft_subject.strip() if (order.x_draft_subject and order.x_draft_subject.strip() != 'Quotation for Products / Services') else False) or (order.opportunity_id.name if order.opportunity_id else False) or 'Quotation for Products / Services',
+            'subject': (order.x_draft_subject.strip() if (order.x_draft_subject and order.x_draft_subject.strip() != 'Quotation for Products / Services') else False) or (f"Quotation for {order.opportunity_id.name}" if order.opportunity_id else False) or 'Quotation for Products / Services',
             'company_logo': order.company_id.logo,
             'document_html': Markup(html),
             'x_table_html': table_html,
