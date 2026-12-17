@@ -1634,3 +1634,24 @@ patch(CalendarController.prototype, {
         return typeof res === "string" ? res.replace(/(\b\d{4})\s+\1$/, "$1") : res;
     },
 });
+
+// PO Number: click badge to edit, blur to show badges
+document.addEventListener("click", (ev) => {
+    const badgeBox = ev.target.closest(".crm_po_number_wrapper [name='x_po_number_badges_html']");
+    if (badgeBox) {
+        const wrapper = badgeBox.closest(".crm_po_number_wrapper");
+        wrapper.classList.add("crm_editing");
+        const inp = wrapper.querySelector("[name='x_po_number'] input");
+        if (inp) {
+            inp.focus();
+            inp.selectionStart = inp.selectionEnd = inp.value.length;
+        }
+    }
+});
+document.addEventListener("focusout", (ev) => {
+    const inp = ev.target.closest(".crm_po_number_wrapper [name='x_po_number'] input");
+    if (inp) {
+        const wrapper = inp.closest(".crm_po_number_wrapper");
+        setTimeout(() => wrapper && wrapper.classList.remove("crm_editing"), 150);
+    }
+});

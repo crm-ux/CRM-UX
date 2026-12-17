@@ -3144,3 +3144,43 @@ button[class*="import_template"] i,
     justify-content: center;
     border-radius: 50% !important;
 }
+
+/* PO Number: show badges when saved, normal input when editing */
+.crm_po_number_wrapper:has([name="x_po_number_badges_html"] .badge):not(.crm_editing) [name="x_po_number"] {
+    display: none !important;
+}
+.crm_po_number_wrapper.crm_editing [name="x_po_number_badges_html"] {
+    display: none !important;
+}
+.crm_po_number_wrapper [name="x_po_number_badges_html"] .badge {
+    cursor: pointer;
+}
+
+/* PO Document: compact horizontal pills */
+.crm_po_file_pills .o_attachments {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-bottom: 6px !important;
+}
+.crm_po_file_pills .o_attachment {
+    width: auto !important;
+    max-width: 260px !important;
+    margin: 0 !important;
+    padding: 3px 10px !important;
+    border-radius: 14px !important;
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    box-shadow: none !important;
+}
+.crm_po_file_pills .o_attachment .o_attachment_wrap {
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+.crm_po_file_pills .o_attachment .o_image,
+.crm_po_file_pills .o_attachment .o_attachment_progress_bar,
+.crm_po_file_pills .o_attachment .caption.small {
+    display: none !important;
+}

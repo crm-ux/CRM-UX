@@ -195,13 +195,13 @@
                 <page string="PO and Handoff" name="x_po_handoff">
                     <group>
                         <group string="Purchase Order">
-                             <label for="x_po_number" string="PO Number"/>
-                            <div class="d-flex flex-column gap-1">
+                            <label for="x_po_number" string="PO Number"/>
+                            <div class="d-flex flex-column gap-1 crm_po_number_wrapper">
                                 <field name="x_po_number" nolabel="1" placeholder="e.g. PO-001, PO-002"/>
                                 <field name="x_po_number_badges_html" widget="html" nolabel="1" readonly="1" invisible="not x_po_number_badges_html"/>
                             </div>
                             <field name="x_po_date" string="PO Date"/>
-                            <field name="x_po_file_ids" string="PO Document" widget="many2many_binary" class="crm_voucher_bill_upload"/>
+                            <field name="x_po_file_ids" string="PO Document" widget="many2many_binary" class="crm_po_file_pills"/>
                             <field name="x_final_quote_locked" string="Final Quote Locked" readonly="1"/>
                             <field name="x_uw_po_number" string="UW Purchase Order"/>
                             <field name="x_sales_order_number" string="Sales Order No"/>
