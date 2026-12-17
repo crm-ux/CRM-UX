@@ -315,7 +315,7 @@ class SaleOrder(models.Model):
 
     x_po_filename = fields.Char(string='PO Filename')
 
-        x_po_file_ids = fields.Many2many(
+    x_po_file_ids = fields.Many2many(
         'ir.attachment',
         'sale_order_po_attachment_rel',
         'order_id',
