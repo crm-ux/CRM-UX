@@ -195,9 +195,10 @@
                 <page string="PO and Handoff" name="x_po_handoff">
                     <group>
                         <group string="Purchase Order">
-                            <field name="x_po_number" string="PO Number"/>
+                            <field name="x_po_number" string="PO Number" placeholder="e.g. PO-001, PO-002"/>
+                            <field name="x_po_number_badges_html" widget="html" nolabel="1" readonly="1" invisible="not x_po_number_badges_html"/>
                             <field name="x_po_date" string="PO Date"/>
-                            <field name="x_po_file" string="PO Document" filename="x_po_filename" widget="binary"/>
+                            <field name="x_po_file_ids" string="PO Document" widget="many2many_binary"/>
                             <field name="x_final_quote_locked" string="Final Quote Locked" readonly="1"/>
                             <field name="x_uw_po_number" string="UW Purchase Order"/>
                             <field name="x_sales_order_number" string="Sales Order No"/>

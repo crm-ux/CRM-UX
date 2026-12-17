@@ -315,6 +315,37 @@ class SaleOrder(models.Model):
 
     x_po_filename = fields.Char(string='PO Filename')
 
+        x_po_file_ids = fields.Many2many(
+        'ir.attachment',
+        'sale_order_po_attachment_rel',
+        'order_id',
+        'attachment_id',
+        string='PO Documents',
+        copy=False,
+    )
+
+    x_po_number_badges_html = fields.Html(
+        string='PO Numbers',
+        compute='_compute_x_po_number_badges_html',
+        sanitize=False,
+    )
+
+    @api.depends('x_po_number')
+    def _compute_x_po_number_badges_html(self):
+        for rec in self:
+            if not rec.x_po_number:
+                rec.x_po_number_badges_html = False
+                continue
+            parts = [p.strip() for p in rec.x_po_number.split(',') if p.strip()]
+            if not parts:
+                rec.x_po_number_badges_html = False
+                continue
+            badges = [
+                f'<span class="badge me-1 mb-1 px-2 py-1" style="background:#e0f2fe; color:#0b3d91; border:1px solid #bae6fd; font-size:12px; font-weight:600; border-radius:4px;">{p}</span>'
+                for p in parts
+            ]
+            rec.x_po_number_badges_html = f'<div class="d-flex flex-wrap">{"".join(badges)}</div>'
+
     x_final_quote_locked = fields.Boolean(
         string='Final Quote Locked',
         default=False,
