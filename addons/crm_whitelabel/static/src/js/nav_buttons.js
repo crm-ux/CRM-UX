@@ -58,6 +58,31 @@ patch(RelationalModel.prototype, {
     },
 });
 
+document.addEventListener("dragover", (ev) => {
+    const zone = ev.target.closest(".crm_po_dropzone");
+    if (!zone) return;
+    ev.preventDefault();
+    zone.classList.add("crm_drag_over");
+});
+
+document.addEventListener("dragleave", (ev) => {
+    const zone = ev.target.closest(".crm_po_dropzone");
+    if (!zone || zone.contains(ev.relatedTarget)) return;
+    zone.classList.remove("crm_drag_over");
+});
+
+document.addEventListener("drop", (ev) => {
+    const zone = ev.target.closest(".crm_po_dropzone");
+    if (!zone) return;
+    ev.preventDefault();
+    zone.classList.remove("crm_drag_over");
+    const fileInput = zone.querySelector('input[type="file"]');
+    if (fileInput && ev.dataTransfer && ev.dataTransfer.files.length) {
+        fileInput.files = ev.dataTransfer.files;
+        fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+});
+
 // Centralized Interceptor: Convert Missing Record error notifications into clean Modal Popup
 patch(notificationService, {
     start(env) {

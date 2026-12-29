@@ -3195,3 +3195,16 @@ button[class*="import_template"] i,
 .crm_po_file_pills .o_attachment .caption.small {
     display: none !important;
 }
+
+.crm_po_dropzone {
+    display: block;
+    padding: 8px;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.crm_po_dropzone.crm_drag_over {
+    background-color: #eff6ff;
+    border-color: #0b3d91;
+}
