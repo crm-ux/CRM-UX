@@ -5,6 +5,14 @@
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form"/>
         <field name="arch" type="xml">
+            <!-- Allowed Companies (multi-select pills) above GST Treatment, only for top-level Companies -->
+            <xpath expr="//field[@name='l10n_in_gst_treatment']" position="before">
+                <field name="x_allowed_company_ids"
+                       string="Allowed Companies"
+                       widget="many2many_tags"
+                       options="{'no_create': True}"
+                       invisible="not is_company or parent_id"/>
+            </xpath>
             <xpath expr="//div[hasclass('o_address_format')]" position="after">
                 <field name="x_site_name" string="Site Name" placeholder="e.g. Ahmedabad Plant"/>
                 <field name="x_building" string="Building" placeholder="e.g. Production Block"/>

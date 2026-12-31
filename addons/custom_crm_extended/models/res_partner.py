@@ -10,7 +10,20 @@ class ResPartner(models.Model):
     x_floor = fields.Char(string='Floor')
     x_department = fields.Char(string='Department')
     x_room_number = fields.Char(string='Room Number')
+        def _default_x_allowed_company_ids(self):
+        company = self.env['res.company'].sudo().search(
+            [('name', 'ilike', 'Ultrawin')], limit=1
+        )
+        return company.ids or [self.env.company.id]
 
+    x_allowed_company_ids = fields.Many2many(
+        'res.company',
+        'res_partner_allowed_company_rel',
+        'partner_id',
+        'company_id',
+        string='Allowed Companies',
+        default=_default_x_allowed_company_ids,
+    )
 
     @api.model
     def _user_can(self, perm_name, default=False):
