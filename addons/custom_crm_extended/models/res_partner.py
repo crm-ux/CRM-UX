@@ -10,7 +10,8 @@ class ResPartner(models.Model):
     x_floor = fields.Char(string='Floor')
     x_department = fields.Char(string='Department')
     x_room_number = fields.Char(string='Room Number')
-        def _default_x_allowed_company_ids(self):
+
+    def _default_x_allowed_company_ids(self):
         company = self.env['res.company'].sudo().search(
             [('name', 'ilike', 'Ultrawin')], limit=1
         )
