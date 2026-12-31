@@ -519,7 +519,7 @@
                     </div> -->
 
                     <!-- 3. Exhibition Database -->
-                    <div class="crm-card c-orange" t-on-click="openExhibition">
+                    <div class="crm-card c-orange" t-if="state.isAdmin or state.canViewExhibition" t-on-click="openExhibition">
                         <div>
                             <div class="crm-card-head">
                                 <span class="crm-card-title">Exhibition Database</span>
