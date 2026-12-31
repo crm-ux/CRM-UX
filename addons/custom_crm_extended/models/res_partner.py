@@ -13,7 +13,7 @@ class ResPartner(models.Model):
 
     def _default_x_allowed_company_ids(self):
         company = self.env['res.company'].sudo().search(
-            [('name', 'ilike', 'Ultrawin')], limit=1
+            [('name', 'ilike', 'Ultrawin Techn%')], limit=1
         )
         return company.ids or [self.env.company.id]
 
