@@ -711,7 +711,7 @@
                 </section>
 
                 <!-- 3. ADVANCED ANALYTICS & INSIGHTS -->
-                <section class="crm-analytics-section" t-if="state.isAdmin or state.canViewLeadQuote or state.canViewTicket or state.canViewAmc or state.canViewProduct">
+                <section class="crm-analytics-section" t-if="state.isAdmin or state.canViewLeadQuote or state.canViewTicket or state.canViewAmc or state.canViewProductStock">
                     
                     <!-- Left Chart: Monthly Sales Trend with Range Selector & Interactive Scrubber -->
                     <div class="crm-chart-card" t-if="state.isAdmin or state.canViewLeadQuote">
@@ -956,7 +956,7 @@
                     </div>
 
                     <!-- 4. Low Stock Alerts -->
-                    <div class="crm-chart-card" t-if="state.isAdmin or state.canViewProduct">
+                    <div class="crm-chart-card" t-if="state.isAdmin or state.canViewProductStock">
                         <div class="crm-chart-head">
                             <span class="crm-chart-title">
                                 <span>Low Stock Alerts</span>
