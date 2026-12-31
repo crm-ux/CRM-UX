@@ -430,9 +430,13 @@ class CrmDashboard extends Component {
 
     async loadCompanyInfo() {
         try {
-            const uData = await rpc("/web/dataset/call_kw", { model: "res.users", method: "read", args: [[user.userId], ["company_ids"]], kwargs: {} });
-            const allowedIds = (uData && uData[0] && uData[0].company_ids) ? uData[0].company_ids : [];
-            const domain = allowedIds.length ? [["id", "in", allowedIds]] : [];
+            const isAdmin = Boolean(user.isAdmin || user.userId === 1 || user.userId === 2);
+            let domain = [];
+            if (!isAdmin) {
+                const uData = await rpc("/web/dataset/call_kw", { model: "res.users", method: "read", args: [[user.userId], ["company_ids"]], kwargs: {} });
+                const allowedIds = (uData && uData[0] && uData[0].company_ids) ? uData[0].company_ids : [];
+                domain = allowedIds.length ? [["id", "in", allowedIds]] : [];
+            }
             const res = await rpc("/web/dataset/call_kw", { model: "res.company", method: "search_read", args: [domain], kwargs: { fields: ["id", "name", "logo_web"], limit: 20 } });
             if (res && res.length > 0) {
                 // Store all companies for dynamic name
@@ -468,9 +472,13 @@ class CrmDashboard extends Component {
     toggleCompanyDropdown() { this.state.companyDropdownOpen = !this.state.companyDropdownOpen; this.state.userDropdownOpen = false; }
     async loadCompanies() {
         try {
-            const uData = await rpc("/web/dataset/call_kw", { model: "res.users", method: "read", args: [[user.userId], ["company_ids"]], kwargs: {} });
-            const allowedIds = (uData && uData[0] && uData[0].company_ids) ? uData[0].company_ids : [];
-            const domain = allowedIds.length ? [["id", "in", allowedIds]] : [];
+            const isAdmin = Boolean(user.isAdmin || user.userId === 1 || user.userId === 2);
+            let domain = [];
+            if (!isAdmin) {
+                const uData = await rpc("/web/dataset/call_kw", { model: "res.users", method: "read", args: [[user.userId], ["company_ids"]], kwargs: {} });
+                const allowedIds = (uData && uData[0] && uData[0].company_ids) ? uData[0].company_ids : [];
+                domain = allowedIds.length ? [["id", "in", allowedIds]] : [];
+            }
             const res = await rpc("/web/dataset/call_kw", { model: "res.company", method: "search_read", args: [domain], kwargs: { fields: ["id", "name"], limit: 20 } });
             this.state.companies = res || [];
             const activeIds = (user.activeCompanies || []).map(c => c.id);
