@@ -2185,6 +2185,18 @@ class HrJob(models.Model):
         ('all', 'All: All Company Records'),
     ], string='Equipment Master', default='own')
 
+    perm_product_stock = fields.Selection([
+        ('none', 'No'),
+        ('own', 'User: Own Documents Only'),
+        ('subordinates', 'Manager: Assigned Team Only'),
+        ('department', 'Department: All Department & Sub-Dept Records'),
+        ('all', 'All: All Company Records'),
+    ], string='Product Stock', default='none')
+    perm_product_stock_create = fields.Boolean(string='Create Product Stock', default=False)
+    perm_product_stock_write = fields.Boolean(string='Update Product Stock', default=False)
+    perm_product_stock_read = fields.Boolean(string='View Product Stock', default=False)
+    perm_product_stock_unlink = fields.Boolean(string='Delete Product Stock', default=False)
+
     perm_product_create = fields.Boolean(string='Create Product', default=False)
     perm_product_write = fields.Boolean(string='Update Product', default=False)
     perm_product_read = fields.Boolean(string='View Product', default=False)
@@ -3026,6 +3038,18 @@ class CrmUserAccessControlWizard(models.TransientModel):
     perm_product_write = fields.Boolean(string='Update Product', default=False)
     perm_product_read = fields.Boolean(string='View Product', default=False)
     perm_product_unlink = fields.Boolean(string='Delete Product', default=False)
+
+    perm_product_stock = fields.Selection([
+        ('none', 'No'),
+        ('own', 'User: Own Documents Only'),
+        ('subordinates', 'Manager: Assigned Team Only'),
+        ('department', 'Department: All Department & Sub-Dept Records'),
+        ('all', 'All: All Company Records'),
+    ], string='Product Stock', default='none')
+    perm_product_stock_create = fields.Boolean(string='Create Product Stock', default=False)
+    perm_product_stock_write = fields.Boolean(string='Update Product Stock', default=False)
+    perm_product_stock_read = fields.Boolean(string='View Product Stock', default=False)
+    perm_product_stock_unlink = fields.Boolean(string='Delete Product Stock', default=False)
 
     perm_exhibition_all = fields.Boolean(string='Exhibition Database (All)', default=False)
     perm_exhibition_create = fields.Boolean(string='Create Exhibition Contact', default=False)
