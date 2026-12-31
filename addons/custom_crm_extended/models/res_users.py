@@ -878,6 +878,22 @@ class ResUsers(models.Model):
         ('all', 'All: All Company Records'),
     ], string='Equipment Master', default='own')
 
+    perm_product_stock = fields.Selection([
+        ('none', 'No'),
+        ('own', 'User: Own Documents Only'),
+        ('subordinates', 'Manager: Assigned Team Only'),
+        ('department', 'Department: All Department & Sub-Dept Records'),
+        ('all', 'All: All Company Records'),
+    ], string='Product Stock', default='none')
+
+    perm_product_stock = fields.Selection([
+        ('none', 'No'),
+        ('own', 'User: Own Documents Only'),
+        ('subordinates', 'Manager: Assigned Team Only'),
+        ('department', 'Department: All Department & Sub-Dept Records'),
+        ('all', 'All: All Company Records'),
+    ], string='Product Stock', default='own')
+
     custom_perm_override = fields.Boolean(
         string='Custom Permissions Override',
         default=False,
@@ -926,6 +942,11 @@ class ResUsers(models.Model):
     perm_lead_write = fields.Boolean(string='Update Lead & Quote', default=True)
     perm_lead_read = fields.Boolean(string='View Lead & Quote', default=True)
     perm_lead_unlink = fields.Boolean(string='Delete Lead & Quote', default=False)
+
+    perm_product_stock_create = fields.Boolean(string='Create Product Stock', default=False)
+    perm_product_stock_write = fields.Boolean(string='Update Product Stock', default=False)
+    perm_product_stock_read = fields.Boolean(string='View Product Stock', default=False)
+    perm_product_stock_unlink = fields.Boolean(string='Delete Product Stock', default=False)
 
     is_left_employee = fields.Boolean(
         string='Employee Left',

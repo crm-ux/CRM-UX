@@ -53,6 +53,7 @@ class CrmDashboard extends Component {
             canAccessQuickMenu: false,
             canViewCustomer: false,
             canViewProduct: false,
+            canViewProductStock: false,
             canViewExhibition: false,
             canViewEquipment: false,
             canViewUsers: false,
@@ -545,6 +546,7 @@ class CrmDashboard extends Component {
             const canViewLeadQuote = Boolean(perms.lead_quote_read || isAdm);
             const canViewCustomer = Boolean(perms.customer_read || isAdm);
             const canViewProduct = Boolean(perms.product_read || isAdm);
+            const canViewProductStock = Boolean(perms.product_stock_read || isAdm);
             const canViewExhibition = Boolean(perms.exhibition_read || isAdm);
             const canViewEquipment = Boolean(perms.equipment_read || isAdm);
             const canViewTicket = Boolean(perms.ticket_read || isAdm);
@@ -663,7 +665,7 @@ class CrmDashboard extends Component {
                 amcTotalVal, amcDraftVal, amcActiveVal, amcExpiredVal,
                 amcInvoiceCreatedVal, amcInvoicePendingVal,
                 productStockCount, stockTotalVal,
-                canAccessQuickMenu, canViewLeadQuote, canViewCustomer, canViewProduct, canViewExhibition, canViewEquipment, canViewTicket, canViewAmc, canViewUsers,
+                canAccessQuickMenu, canViewLeadQuote, canViewCustomer, canViewProduct, canViewProductStock, canViewExhibition, canViewEquipment, canViewTicket, canViewAmc, canViewUsers,
                 canCreateCompany, canExport,
                 // Advanced Analytics safe bindings (uses backend data if present, otherwise keeps safe state)
                 complaintBreakdown: s.complaint_counts?.breakdown ?? 0,

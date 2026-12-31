@@ -692,7 +692,7 @@
                     </div>
 
                     <!-- 8. Product Stock -->
-                    <div class="crm-card c-blue" t-if="state.isAdmin or state.canViewProduct" t-on-click="openProductStock">
+                    <div class="crm-card c-blue" t-if="state.isAdmin or state.canViewProductStock" t-on-click="openProductStock">
                         <div>
                             <div class="crm-card-head">
                                 <span class="crm-card-title">Product Stock</span>

@@ -396,6 +396,13 @@ class DashboardStats(models.Model):
                         else (target_user.crm_job_id and (target_user.crm_job_id.perm_customer_read or target_user.crm_job_id.perm_customer_write or target_user.crm_job_id.perm_customer_create))
                     )
                 ),
+                'product_stock_read': bool(
+                    target_user._is_admin() or target_user.has_group('base.group_system') or (
+                        (target_user.perm_product_stock not in ('none', False) and target_user.perm_product_stock_read)
+                        if target_user.perm_product_stock
+                        else (target_user.crm_job_id and target_user.crm_job_id.perm_product_stock not in ('none', False) and target_user.crm_job_id.perm_product_stock_read)
+                    )
+                ),
                 'lead_quote_read': bool(
                     target_user._is_admin() or target_user.has_group('base.group_system') or (
                         (target_user.perm_lead_quote not in ('none', False) and target_user.perm_lead_read)
@@ -460,6 +467,7 @@ class DashboardStats(models.Model):
                 'scope_equipment': target_user.perm_equipment or (target_user.crm_job_id.perm_equipment if target_user.crm_job_id else 'own'),
                 'scope_service_ticket': target_user.perm_service_ticket or (target_user.crm_job_id.perm_service_ticket if target_user.crm_job_id else 'own'),
                 'scope_amc': target_user.perm_amc or (target_user.crm_job_id.perm_amc if target_user.crm_job_id else 'own'),
+                'scope_product_stock': target_user.perm_product_stock or (target_user.crm_job_id.perm_product_stock if target_user.crm_job_id else 'own'),
             },
             'accessible_uids': target_user._get_accessible_user_ids('perm_equipment') if (target_user.perm_equipment not in ('all', 'admin')) else [],
             'lead_uids': target_user._get_accessible_user_ids('perm_lead_quote') if ((target_user.perm_lead_quote or (target_user.crm_job_id.perm_lead_quote if target_user.crm_job_id else 'own')) not in ('all', 'admin')) else [],
