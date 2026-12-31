@@ -54,6 +54,9 @@ class CrmDashboard extends Component {
             canViewCustomer: false,
             canViewProduct: false,
             canViewProductStock: false,
+            canCreateProductStock: false,
+            canEditProductStock: false,
+            canDeleteProductStock: false,
             canViewExhibition: false,
             canViewEquipment: false,
             canViewUsers: false,
@@ -359,8 +362,8 @@ class CrmDashboard extends Component {
     }
 
     openProductStock() {
-        if (!this.state.isAdmin && !this.state.canViewProduct) {
-            this.showAccessDenied("Products");
+        if (!this.state.isAdmin && !this.state.canViewProductStock) {
+            this.showAccessDenied("Products Stock");
             return;
         }
         this.go({
@@ -368,6 +371,11 @@ class CrmDashboard extends Component {
             name: "Product Stock Registry",
             res_model: "crm.product.stock",
             views: [[false, "list"]],
+            context: {
+                create: Boolean(this.state.isAdmin || this.state.canCreateProductStock),
+                edit: Boolean(this.state.isAdmin || this.state.canEditProductStock),
+                delete: Boolean(this.state.isAdmin || this.state.canDeleteProductStock),
+            },
         });
     }
 
@@ -547,6 +555,9 @@ class CrmDashboard extends Component {
             const canViewCustomer = Boolean(perms.customer_read || isAdm);
             const canViewProduct = Boolean(perms.product_read || isAdm);
             const canViewProductStock = Boolean(perms.product_stock_read || isAdm);
+            const canCreateProductStock = Boolean(perms.product_stock_create || isAdm);
+            const canEditProductStock = Boolean(perms.product_stock_write || isAdm);
+            const canDeleteProductStock = Boolean(perms.product_stock_unlink || isAdm);
             const canViewExhibition = Boolean(perms.exhibition_read || isAdm);
             const canViewEquipment = Boolean(perms.equipment_read || isAdm);
             const canViewTicket = Boolean(perms.ticket_read || isAdm);
@@ -665,7 +676,7 @@ class CrmDashboard extends Component {
                 amcTotalVal, amcDraftVal, amcActiveVal, amcExpiredVal,
                 amcInvoiceCreatedVal, amcInvoicePendingVal,
                 productStockCount, stockTotalVal,
-                canAccessQuickMenu, canViewLeadQuote, canViewCustomer, canViewProduct, canViewProductStock, canViewExhibition, canViewEquipment, canViewTicket, canViewAmc, canViewUsers,
+                canAccessQuickMenu, canViewLeadQuote, canViewCustomer, canViewProduct, canViewProductStock, canCreateProductStock, canEditProductStock, canDeleteProductStock, canViewExhibition, canViewEquipment, canViewTicket, canViewAmc, canViewUsers,
                 canCreateCompany, canExport,
                 // Advanced Analytics safe bindings (uses backend data if present, otherwise keeps safe state)
                 complaintBreakdown: s.complaint_counts?.breakdown ?? 0,

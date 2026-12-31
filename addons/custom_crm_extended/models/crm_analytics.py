@@ -403,6 +403,27 @@ class DashboardStats(models.Model):
                         else (target_user.crm_job_id and target_user.crm_job_id.perm_product_stock not in ('none', False) and target_user.crm_job_id.perm_product_stock_read)
                     )
                 ),
+                'product_stock_create': bool(
+                    target_user._is_admin() or target_user.has_group('base.group_system') or (
+                        target_user.perm_product_stock_create
+                        if target_user.custom_perm_override
+                        else (target_user.crm_job_id and target_user.crm_job_id.perm_product_stock_create)
+                    )
+                ),
+                'product_stock_write': bool(
+                    target_user._is_admin() or target_user.has_group('base.group_system') or (
+                        target_user.perm_product_stock_write
+                        if target_user.custom_perm_override
+                        else (target_user.crm_job_id and target_user.crm_job_id.perm_product_stock_write)
+                    )
+                ),
+                'product_stock_unlink': bool(
+                    target_user._is_admin() or target_user.has_group('base.group_system') or (
+                        target_user.perm_product_stock_unlink
+                        if target_user.custom_perm_override
+                        else (target_user.crm_job_id and target_user.crm_job_id.perm_product_stock_unlink)
+                    )
+                ),
                 'lead_quote_read': bool(
                     target_user._is_admin() or target_user.has_group('base.group_system') or (
                         (target_user.perm_lead_quote not in ('none', False) and target_user.perm_lead_read)
