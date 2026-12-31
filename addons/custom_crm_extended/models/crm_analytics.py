@@ -383,9 +383,11 @@ class DashboardStats(models.Model):
             'total_registered_stock': total_registered_stock,
             'permissions': {
                 'product_read': bool(
-                    target_user.perm_product_read or target_user.perm_product_write or target_user.perm_product_create or
-                    (target_user.crm_job_id and (target_user.crm_job_id.perm_product_read or target_user.crm_job_id.perm_product_write or target_user.crm_job_id.perm_product_create)) or
-                    target_user._is_admin() or target_user.has_group('base.group_system')
+                    target_user._is_admin() or target_user.has_group('base.group_system') or (
+                        target_user.perm_product_read
+                        if target_user.custom_perm_override
+                        else (target_user.crm_job_id and target_user.crm_job_id.perm_product_read)
+                    )
                 ),
                 'customer_read': bool(
                     target_user._is_admin() or target_user.has_group('base.group_system') or (
@@ -420,9 +422,11 @@ class DashboardStats(models.Model):
                     )
                 ),
                 'exhibition_read': bool(
-                    target_user.perm_exhibition_read or target_user.perm_exhibition_write or target_user.perm_exhibition_create or
-                    (target_user.crm_job_id and (target_user.crm_job_id.perm_exhibition_read or target_user.crm_job_id.perm_exhibition_write or target_user.crm_job_id.perm_exhibition_create)) or
-                    target_user._is_admin() or target_user.has_group('base.group_system')
+                    target_user._is_admin() or target_user.has_group('base.group_system') or (
+                        target_user.perm_exhibition_read
+                        if target_user.custom_perm_override
+                        else (target_user.crm_job_id and target_user.crm_job_id.perm_exhibition_read)
+                    )
                 ),
                 'can_create_company': bool(
                     target_user._is_admin() or target_user.has_group('base.group_system') or (
