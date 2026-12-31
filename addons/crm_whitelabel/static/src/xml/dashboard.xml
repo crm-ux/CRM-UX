@@ -317,28 +317,28 @@
                         <p>Here's an overview of your business performance, ongoing operations, and team workload.</p>
                     </div>
                     <div t-attf-class="crm-hero-actions {{ state.canAssignTask ? 'crm-hero-actions-4' : 'crm-hero-actions-3' }}">
-                        <div class="crm-action-btn" t-on-click="newLead">
+                        <div class="crm-action-btn" t-if="state.isAdmin or state.canViewLeadQuote" t-on-click="newLead">
                             <div>
                                 <div class="crm-action-title">+ Create Lead</div>
                                 <div class="crm-action-sub">Add new lead to pipeline</div>
                             </div>
                             <span class="crm-action-icon">›</span>
                         </div>
-                        <div class="crm-action-btn" t-on-click="newServiceTicket">
+                        <div class="crm-action-btn" t-if="state.isAdmin or state.canViewTicket" t-on-click="newServiceTicket">
                             <div>
                                 <div class="crm-action-title">+ Create Service Ticket</div>
                                 <div class="crm-action-sub">Log service request</div>
                             </div>
                             <span class="crm-action-icon">›</span>
                         </div>
-                        <div class="crm-action-btn" t-on-click="createAmc">
+                        <div class="crm-action-btn" t-if="state.isAdmin or state.canViewAmc" t-on-click="createAmc">
                             <div>
                                 <div class="crm-action-title">+ Create AMC</div>
                                 <div class="crm-action-sub">Annual Maintenance Contract</div>
                             </div>
                             <span class="crm-action-icon">›</span>
                         </div>
-                        <div class="crm-action-btn" t-if="state.canAssignTask" t-on-click="openAssignTaskWizard">
+                        <div class="crm-action-btn" t-if="state.canAssignTask" t-on-click="openAssignTaskWizard"> 
                             <div>
                                 <div class="crm-action-title">+ Assign Work</div>
                                 <div class="crm-action-sub">Assign work to members</div>
@@ -349,8 +349,7 @@
                 </section>
 
                 <!-- KPI METRIC BAR -->
-                <section class="crm-stats-bar">
-                    <div class="crm-stat-box crm-stat-today-rev">
+                <section class="crm-stats-bar" t-if="state.isAdmin or state.canViewLeadQuote">                    <div class="crm-stat-box crm-stat-today-rev">
                         <span class="crm-stat-label">Today's Revenue</span>
                         <span class="crm-stat-val"><t t-esc="fmt(state.todayRevenue)"/></span>
                     </div>
@@ -381,8 +380,7 @@
                 </section>
 
                 <!-- PIPELINE STRIP -->
-                <section class="crm-pipeline-card">
-                    <div class="crm-pipeline-header">
+                <section class="crm-pipeline-card" t-if="state.isAdmin or state.canViewLeadQuote">                    <div class="crm-pipeline-header">
                         <span>Lead &amp; Quotes</span>
                     </div>
                     <div class="crm-pipe-track">
@@ -566,7 +564,7 @@
                     </div> -->
 
                     <!-- 5. Equipment Master -->
-                    <div class="crm-card c-blue" t-on-click="openEquipment">
+                    <div class="crm-card c-blue" t-if="state.isAdmin or state.canViewEquipment" t-on-click="openEquipment">
                         <div>
                             <div class="crm-card-head">
                                 <span class="crm-card-title">Equipment Master</span>
@@ -599,7 +597,7 @@
                     </div>
 
                     <!-- 6. AMC Contracts -->
-                    <div class="crm-card c-purple" t-on-click="openAmcContracts">
+                    <div class="crm-card c-purple" t-if="state.isAdmin or state.canViewAmc" t-on-click="openAmcContracts">
                         <div>
                             <div class="crm-card-head">
                                 <span class="crm-card-title">AMC Contracts</span>
@@ -661,7 +659,7 @@
                     </div>
 
                     <!-- 7. Service Tickets -->
-                    <div class="crm-card c-emerald" t-on-click="openServiceTickets">
+                    <div class="crm-card c-emerald" t-if="state.isAdmin or state.canViewTicket" t-on-click="openServiceTickets">
                         <div>
                             <div class="crm-card-head">
                                 <span class="crm-card-title">Service Tickets</span>
@@ -694,7 +692,7 @@
                     </div>
 
                     <!-- 8. Product Stock -->
-                    <div class="crm-card c-blue" t-on-click="openProductStock">
+                    <div class="crm-card c-blue" t-if="state.isAdmin or state.canViewProduct" t-on-click="openProductStock">
                         <div>
                             <div class="crm-card-head">
                                 <span class="crm-card-title">Product Stock</span>
