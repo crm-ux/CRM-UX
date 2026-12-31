@@ -430,7 +430,10 @@ class CrmDashboard extends Component {
 
     async loadCompanyInfo() {
         try {
-            const res = await rpc("/web/dataset/call_kw", { model: "res.company", method: "search_read", args: [[]], kwargs: { fields: ["id", "name", "logo_web"], limit: 20 } });
+            const uData = await rpc("/web/dataset/call_kw", { model: "res.users", method: "read", args: [[user.userId], ["company_ids"]], kwargs: {} });
+            const allowedIds = (uData && uData[0] && uData[0].company_ids) ? uData[0].company_ids : [];
+            const domain = allowedIds.length ? [["id", "in", allowedIds]] : [];
+            const res = await rpc("/web/dataset/call_kw", { model: "res.company", method: "search_read", args: [domain], kwargs: { fields: ["id", "name", "logo_web"], limit: 20 } });
             if (res && res.length > 0) {
                 // Store all companies for dynamic name
                 this.state._allCompanies = res;
@@ -465,7 +468,10 @@ class CrmDashboard extends Component {
     toggleCompanyDropdown() { this.state.companyDropdownOpen = !this.state.companyDropdownOpen; this.state.userDropdownOpen = false; }
     async loadCompanies() {
         try {
-            const res = await rpc("/web/dataset/call_kw", { model: "res.company", method: "search_read", args: [[]], kwargs: { fields: ["id", "name"], limit: 20 } });
+            const uData = await rpc("/web/dataset/call_kw", { model: "res.users", method: "read", args: [[user.userId], ["company_ids"]], kwargs: {} });
+            const allowedIds = (uData && uData[0] && uData[0].company_ids) ? uData[0].company_ids : [];
+            const domain = allowedIds.length ? [["id", "in", allowedIds]] : [];
+            const res = await rpc("/web/dataset/call_kw", { model: "res.company", method: "search_read", args: [domain], kwargs: { fields: ["id", "name"], limit: 20 } });
             this.state.companies = res || [];
             const activeIds = (user.activeCompanies || []).map(c => c.id);
             this.state.selectedCompanies = activeIds.length ? activeIds : (res || []).map(c => c.id);
