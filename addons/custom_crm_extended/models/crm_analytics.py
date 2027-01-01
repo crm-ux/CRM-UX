@@ -850,3 +850,70 @@ class DashboardStats(models.Model):
                 'exhibition': can_create('perm_exhibition_create'),
             },
         }
+
+        # 9. Users (Admin only)
+        if is_admin:
+            users = self.env['res.users'].search([
+                ('share', '=', False),
+                '|', '|',
+                ('name', 'ilike', query),
+                ('login', 'ilike', query),
+                ('email', 'ilike', query),
+            ], limit=limit)
+            if users:
+                results.append({
+                    'group': 'Users',
+                    'icon': 'fa fa-user-circle',
+                    'model': 'res.users',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.email or r.login or ''} for r in users],
+                })
+
+        # 10. Task Management (Admin sees all; users see their own/assigned)
+        tasks = self.env['crm.task.management'].search([('name', 'ilike', query)], limit=limit)
+        if tasks:
+            results.append({
+                'group': 'Task Management',
+                'icon': 'fa fa-tasks',
+                'model': 'crm.task.management',
+                'items': [{'id': r.id, 'name': r.name or '', 'sub': ''} for r in tasks],
+            })
+
+        # 11. To Do List (User's own todos)
+        todos = self.env['crm.personal.todo'].search([
+            ('user_id', '=', user.id),
+            ('name', 'ilike', query),
+        ], limit=limit)
+        if todos:
+            results.append({
+                'group': 'To Do List',
+                'icon': 'fa fa-check-square-o',
+                'model': 'crm.personal.todo',
+                'items': [{'id': r.id, 'name': r.name or '', 'sub': ''} for r in todos],
+            })
+
+        # 12. Quotations / Sales Orders (controlled by Lead & Quotation View access)
+        if has_perm('perm_lead_read', 'perm_lead_quote'):
+            quotes = self.env['sale.order'].search([
+                ('state', '!=', 'cancel'),
+                '|', '|',
+                ('name', 'ilike', query),
+                ('x_po_number', 'ilike', query),
+                ('partner_id.name', 'ilike', query),
+            ], limit=limit)
+            if quotes:
+                results.append({
+                    'group': 'Quotations',
+                    'icon': 'fa fa-file-text',
+                    'model': 'sale.order',
+                    'items': [{'id': r.id, 'name': r.name or '', 'sub': r.partner_id.name if r.partner_id else ''} for r in quotes],
+                })
+
+        # 13. Vouchers (respects Odoo record rules for user/approver/admin)
+        vouchers = self.env['service.ticket.voucher.batch'].search([('name', 'ilike', query)], limit=limit)
+        if vouchers:
+            results.append({
+                'group': 'Vouchers',
+                'icon': 'fa fa-credit-card',
+                'model': 'service.ticket.voucher.batch',
+                'items': [{'id': r.id, 'name': r.name or '', 'sub': ''} for r in vouchers],
+            })
