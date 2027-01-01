@@ -829,7 +829,7 @@ class DashboardStats(models.Model):
                     'group': 'Product Stock',
                     'icon': 'fa fa-cubes',
                     'model': 'crm.product.stock',
-                    'items': [{'id': r.id, 'name': r.product_id.name or '', 'sub': f"Qty: {r.current_stock}"} for r in stocks],
+                    'items': [{'id': r.id, 'name': r.product_id.name or '', 'sub': f"Qty: {r.quantity}"} for r in stocks],
                 })
 
         # 8. Exhibition Database
