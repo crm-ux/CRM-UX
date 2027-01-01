@@ -448,6 +448,7 @@
 
                             <label for="perm_product_stock_create" string="Product Stock"/>
                             <div class="perm-checkbox-group">
+                                <span class="perm-checkbox-item fw-bold text-primary pe-2 border-end"><field name="perm_product_stock_all" nolabel="1"/> <span>All</span></span>
                                 <span class="perm-checkbox-item"><field name="perm_product_stock_create" nolabel="1"/> <span>Create</span></span>
                                 <span class="perm-checkbox-item"><field name="perm_product_stock_write" nolabel="1"/> <span>Update</span></span>
                                 <span class="perm-checkbox-item"><field name="perm_product_stock_read" nolabel="1"/> <span>View</span></span>
@@ -646,6 +647,7 @@
 
                         <label for="perm_product_stock_create" string="Product Stock"/>
                         <div class="perm-checkbox-group">
+                            <span class="perm-checkbox-item fw-bold text-primary pe-2 border-end"><field name="perm_product_stock_all" nolabel="1"/> <span>All</span></span>
                             <span class="perm-checkbox-item"><field name="perm_product_stock_create" nolabel="1"/> <span>Create</span></span>
                             <span class="perm-checkbox-item"><field name="perm_product_stock_write" nolabel="1"/> <span>Update</span></span>
                             <span class="perm-checkbox-item"><field name="perm_product_stock_read" nolabel="1"/> <span>View</span></span>
