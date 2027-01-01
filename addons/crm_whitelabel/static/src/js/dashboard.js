@@ -3321,6 +3321,12 @@ class CrmDashboard extends Component {
         this._gsTimer = setTimeout(() => this.runGlobalSearch(val.trim()), 300);
     }
 
+    onGlobalSearchFocus() {
+        if ((this.state.globalSearchQuery || "").trim().length >= 2) {
+            this.state.globalSearchOpen = true;
+        }
+    }
+
     async runGlobalSearch(query) {
         try {
             const res = await rpc("/web/dataset/call_kw", {

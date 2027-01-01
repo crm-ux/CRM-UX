@@ -154,7 +154,7 @@
                                placeholder="Search..."
                                t-att-value="state.globalSearchQuery"
                                t-on-input="onGlobalSearchInput"
-                               t-on-focus="() => { if (state.globalSearchQuery.length >= 2) this.state.globalSearchOpen = true; }"/>
+                               t-on-focus="onGlobalSearchFocus"/>
                         <i t-if="state.globalSearchQuery"
                            class="fa fa-times crm-search-clear"
                            t-on-click="clearGlobalSearch"></i>
