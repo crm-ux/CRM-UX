@@ -819,13 +819,13 @@ class DashboardStats(models.Model):
 
         # 8. Exhibition Database
         if has_perm('perm_exhibition_read'):
-            exh = self.env['exhibition.contact'].search([('name', 'ilike', query)], limit=limit)
+            exh = self.env['exhibition.contact'].search([('company_name', 'ilike', query)], limit=limit)
             if exh:
                 results.append({
                     'group': 'Exhibition Database',
                     'icon': 'fa fa-address-card-o',
                     'model': 'exhibition.contact',
-                    'items': [{'id': r.id, 'name': r.name, 'sub': r.company_name or ''} for r in exh],
+                    'items': [{'id': r.id, 'name': r.company_name or '', 'sub': ''} for r in exh],
                 })
 
         return {
