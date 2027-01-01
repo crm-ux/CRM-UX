@@ -801,7 +801,11 @@ class DashboardStats(models.Model):
                     'group': 'AMC Contracts',
                     'icon': 'fa fa-file-text-o',
                     'model': 'amc.contract',
-                    'items': [{'id': r.id, 'name': r.name, 'sub': r.contract_status or ''} for r in amcs],
+                    'items': [{
+                        'id': r.id,
+                        'name': r.name,
+                        'sub': f"{r.partner_id.name} ({r.contract_status or ''})" if r.partner_id else (r.contract_status or ''),
+                    } for r in amcs],
                 })
 
         # 6. Product Master
