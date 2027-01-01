@@ -709,7 +709,7 @@ class DashboardStats(models.Model):
             'user_filter_applied': bool(user_filter),
         }
 
-        @api.model
+    @api.model
     def global_search(self, query, company_ids=None):
         query = (query or '').strip()
         if not query or len(query) < 2:
