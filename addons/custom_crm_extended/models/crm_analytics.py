@@ -806,13 +806,19 @@ class DashboardStats(models.Model):
 
         # 6. Product Master
         if has_perm('perm_product_read'):
-            prods = self.env['product.template'].search([('name', 'ilike', query)], limit=limit)
+            prods = self.env['product.template'].search([
+                '|', '|', '|',
+                ('name', 'ilike', query),
+                ('categ_id.name', 'ilike', query),
+                ('default_code', 'ilike', query),
+                ('l10n_in_hsn_code', 'ilike', query),
+            ], limit=limit)
             if prods:
                 results.append({
                     'group': 'Product Master',
                     'icon': 'fa fa-tags',
                     'model': 'product.template',
-                    'items': [{'id': r.id, 'name': r.name, 'sub': r.default_code or ''} for r in prods],
+                    'items': [{'id': r.id, 'name': r.name, 'sub': f"{r.default_code or ''} {r.categ_id.name if r.categ_id else ''}".strip()} for r in prods],
                 })
 
         # 7. Product Stock
