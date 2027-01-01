@@ -3286,9 +3286,10 @@ button[class*="import_template"] i,
     .o_control_panel .o-control-panel-adaptive-dropdown,
     button.o-control-panel-adaptive-dropdown {
         display: none !important;
-    }
-
-    .o_control_panel_main_buttons {
-        gap: 6px !important;
+        visibility: hidden !important;
+        width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
     }
 }
