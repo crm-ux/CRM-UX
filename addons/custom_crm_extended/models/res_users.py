@@ -3055,6 +3055,8 @@ class CrmUserAccessControlWizard(models.TransientModel):
         ('department', 'Department: All Department & Sub-Dept Records'),
         ('all', 'All: All Company Records'),
     ], string='Product Stock', default='none')
+
+    perm_product_stock_all = fields.Boolean(string='Product Stock (All)', default=False)
     perm_product_stock_create = fields.Boolean(string='Create Product Stock', default=False)
     perm_product_stock_write = fields.Boolean(string='Update Product Stock', default=False)
     perm_product_stock_read = fields.Boolean(string='View Product Stock', default=False)
@@ -3127,6 +3129,14 @@ class CrmUserAccessControlWizard(models.TransientModel):
         self.perm_product_write = v
         self.perm_product_read = v
         self.perm_product_unlink = v
+
+    @api.onchange('perm_product_stock_all')
+    def _onchange_perm_product_stock_all(self):
+        val = self.perm_product_stock_all
+        self.perm_product_stock_create = val
+        self.perm_product_stock_write = val
+        self.perm_product_stock_read = val
+        self.perm_product_stock_unlink = val
 
     @api.onchange('perm_exhibition_all')
     def _onchange_perm_exhibition_all(self):
