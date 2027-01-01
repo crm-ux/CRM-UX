@@ -764,12 +764,12 @@ class DashboardStats(models.Model):
 
         # 3. Equipment Master
         if has_perm('perm_equipment_read', 'perm_equipment'):
-            eqs = self.env['crm.equipment'].search(['|', ('name', 'ilike', query), ('serial_number', 'ilike', query)], limit=limit)
+            eqs = self.env['equipment.master'].search(['|', ('name', 'ilike', query), ('serial_number', 'ilike', query)], limit=limit)
             if eqs:
                 results.append({
                     'group': 'Equipment Master',
                     'icon': 'fa fa-wrench',
-                    'model': 'crm.equipment',
+                    'model': 'equipment.master',
                     'items': [{'id': r.id, 'name': r.name, 'sub': r.serial_number or ''} for r in eqs],
                 })
 
