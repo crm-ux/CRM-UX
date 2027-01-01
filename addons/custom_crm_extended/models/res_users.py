@@ -2259,6 +2259,7 @@ class HrJob(models.Model):
     perm_ticket_all = fields.Boolean(string='All', default=False)
     perm_amc_all = fields.Boolean(string='All', default=False)
     perm_product_all = fields.Boolean(string='All', default=False)
+    perm_product_stock_all = fields.Boolean(string='All', default=False)
     perm_exhibition_all = fields.Boolean(string='All', default=False)
     perm_lead_all = fields.Boolean(string='All', default=False)
     perm_master_select_all = fields.Boolean(string='Select All Masters', default=False)
@@ -2320,6 +2321,14 @@ class HrJob(models.Model):
         self.perm_product_write = val
         self.perm_product_read = val
         self.perm_product_unlink = val
+
+    @api.onchange('perm_product_stock_all')
+    def _onchange_perm_product_stock_all(self):
+        v = self.perm_product_stock_all
+        self.perm_product_stock_create = val
+        self.perm_product_stock_write = val
+        self.perm_product_stock_read = val
+        self.perm_product_stock_unlink = val
 
     @api.onchange('perm_exhibition_all')
     def _onchange_perm_exhibition_all(self):
