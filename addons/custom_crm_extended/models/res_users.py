@@ -2355,6 +2355,26 @@ class HrJob(models.Model):
         self.perm_lead_read = val
         self.perm_lead_unlink = val
 
+        @api.onchange(
+        'perm_customer_create', 'perm_customer_write', 'perm_customer_read', 'perm_customer_unlink',
+        'perm_equipment_create', 'perm_equipment_write', 'perm_equipment_read', 'perm_equipment_unlink',
+        'perm_ticket_create', 'perm_ticket_write', 'perm_ticket_read', 'perm_ticket_unlink',
+        'perm_amc_create', 'perm_amc_write', 'perm_amc_read', 'perm_amc_unlink',
+        'perm_product_create', 'perm_product_write', 'perm_product_read', 'perm_product_unlink',
+        'perm_product_stock_create', 'perm_product_stock_write', 'perm_product_stock_read', 'perm_product_stock_unlink',
+        'perm_exhibition_create', 'perm_exhibition_write', 'perm_exhibition_read', 'perm_exhibition_unlink',
+        'perm_lead_create', 'perm_lead_write', 'perm_lead_read', 'perm_lead_unlink',
+    )
+    def _onchange_perm_crud_items(self):
+        self.perm_customer_all = bool(self.perm_customer_create and self.perm_customer_write and self.perm_customer_read and self.perm_customer_unlink)
+        self.perm_equipment_all = bool(self.perm_equipment_create and self.perm_equipment_write and self.perm_equipment_read and self.perm_equipment_unlink)
+        self.perm_ticket_all = bool(self.perm_ticket_create and self.perm_ticket_write and self.perm_ticket_read and self.perm_ticket_unlink)
+        self.perm_amc_all = bool(self.perm_amc_create and self.perm_amc_write and self.perm_amc_read and self.perm_amc_unlink)
+        self.perm_product_all = bool(self.perm_product_create and self.perm_product_write and self.perm_product_read and self.perm_product_unlink)
+        self.perm_product_stock_all = bool(self.perm_product_stock_create and self.perm_product_stock_write and self.perm_product_stock_read and self.perm_product_stock_unlink)
+        self.perm_exhibition_all = bool(self.perm_exhibition_create and self.perm_exhibition_write and self.perm_exhibition_read and self.perm_exhibition_unlink)
+        self.perm_lead_all = bool(self.perm_lead_create and self.perm_lead_write and self.perm_lead_read and self.perm_lead_unlink)
+
     user_count = fields.Integer(string='Users with this Role', compute='_compute_user_count')
 
     def _compute_user_count(self):
@@ -3164,6 +3184,26 @@ class CrmUserAccessControlWizard(models.TransientModel):
         self.perm_lead_read = v
         self.perm_lead_unlink = v
 
+        @api.onchange(
+        'perm_customer_create', 'perm_customer_write', 'perm_customer_read', 'perm_customer_unlink',
+        'perm_equipment_create', 'perm_equipment_write', 'perm_equipment_read', 'perm_equipment_unlink',
+        'perm_ticket_create', 'perm_ticket_write', 'perm_ticket_read', 'perm_ticket_unlink',
+        'perm_amc_create', 'perm_amc_write', 'perm_amc_read', 'perm_amc_unlink',
+        'perm_product_create', 'perm_product_write', 'perm_product_read', 'perm_product_unlink',
+        'perm_product_stock_create', 'perm_product_stock_write', 'perm_product_stock_read', 'perm_product_stock_unlink',
+        'perm_exhibition_create', 'perm_exhibition_write', 'perm_exhibition_read', 'perm_exhibition_unlink',
+        'perm_lead_create', 'perm_lead_write', 'perm_lead_read', 'perm_lead_unlink',
+    )
+    def _onchange_perm_crud_items(self):
+        self.perm_customer_all = bool(self.perm_customer_create and self.perm_customer_write and self.perm_customer_read and self.perm_customer_unlink)
+        self.perm_equipment_all = bool(self.perm_equipment_create and self.perm_equipment_write and self.perm_equipment_read and self.perm_equipment_unlink)
+        self.perm_ticket_all = bool(self.perm_ticket_create and self.perm_ticket_write and self.perm_ticket_read and self.perm_ticket_unlink)
+        self.perm_amc_all = bool(self.perm_amc_create and self.perm_amc_write and self.perm_amc_read and self.perm_amc_unlink)
+        self.perm_product_all = bool(self.perm_product_create and self.perm_product_write and self.perm_product_read and self.perm_product_unlink)
+        self.perm_product_stock_all = bool(self.perm_product_stock_create and self.perm_product_stock_write and self.perm_product_stock_read and self.perm_product_stock_unlink)
+        self.perm_exhibition_all = bool(self.perm_exhibition_create and self.perm_exhibition_write and self.perm_exhibition_read and self.perm_exhibition_unlink)
+        self.perm_lead_all = bool(self.perm_lead_create and self.perm_lead_write and self.perm_lead_read and self.perm_lead_unlink)
+
     def action_save_and_apply(self):
         self.ensure_one()
         user = self.user_id
@@ -3237,7 +3277,6 @@ class CrmUserAccessControlWizard(models.TransientModel):
                 'next': {'type': 'ir.actions.act_window_close'},
             }
         }
-
 
 class CrmUserHierarchyWizard(models.TransientModel):
     _name = 'crm.user.hierarchy.wizard'
