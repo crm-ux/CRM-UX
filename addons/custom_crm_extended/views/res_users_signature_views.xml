@@ -394,10 +394,10 @@
                             <div class="text-uppercase fw-bold text-primary" style="font-size: 13px; letter-spacing: 0.5px;">
                                 Master Data Operations
                             </div>
-                            <div class="d-flex align-items-center">
+                            <!-- <div class="d-flex align-items-center">
                                 <field name="perm_master_select_all" nolabel="1" class="me-1"/>
                                 <span class="fw-bold text-dark small">Select All Masters</span>
-                            </div>
+                            </div> -->
                         </div>
 
                         <group class="custom_radio_clean">
@@ -593,10 +593,10 @@
                         <div class="text-uppercase fw-bold text-primary" style="font-size: 13px; letter-spacing: 0.5px;">
                             Master Data Operations
                         </div>
-                        <div class="d-flex align-items-center">
+                        <!-- <div class="d-flex align-items-center">
                             <field name="perm_master_select_all" nolabel="1" class="me-1"/>
                             <span class="fw-bold text-dark small">Select All Masters</span>
-                        </div>
+                        </div> -->
                     </div>
 
                     <group class="custom_radio_clean">
