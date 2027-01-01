@@ -148,9 +148,55 @@
                     <button class="crm-sidebar-toggle" t-on-click="toggleSidebar" title="Toggle Navigation Menu">
                         <i class="fa fa-bars"></i>
                     </button>
-                    <div class="crm-search-box">
+                                        <div class="crm-search-box" style="position: relative;">
                         <i class="fa fa-search"></i>
-                        <input type="text" placeholder="Search..." readonly="readonly" style="cursor: default;"/>
+                        <input type="text"
+                               placeholder="Search..."
+                               t-att-value="state.globalSearchQuery"
+                               t-on-input="onGlobalSearchInput"
+                               t-on-focus="() => { if (state.globalSearchQuery.length >= 2) this.state.globalSearchOpen = true; }"/>
+                        <i t-if="state.globalSearchQuery"
+                           class="fa fa-times crm-search-clear"
+                           t-on-click="clearGlobalSearch"></i>
+
+                        <div class="crm-global-search-dropdown" t-if="state.globalSearchOpen">
+                            <t t-if="state.globalSearchLoading">
+                                <div class="crm-gs-empty"><i class="fa fa-spinner fa-spin me-1"></i> Searching...</div>
+                            </t>
+                            <t t-else="">
+                                <!-- Actions / Menus -->
+                                <t t-if="filteredSearchActions.length > 0">
+                                    <div class="crm-gs-group-title">My Actions</div>
+                                    <t t-foreach="filteredSearchActions" t-as="act" t-key="act.key">
+                                        <div class="crm-gs-item" t-on-click="() => this.runGlobalSearchAction(act)">
+                                            <i t-att-class="act.icon + ' crm-gs-icon'"></i>
+                                            <div class="crm-gs-text">
+                                                <div class="crm-gs-name"><t t-esc="act.label"/></div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+
+                                <!-- Records -->
+                                <t t-foreach="state.globalSearchResults" t-as="grp" t-key="grp.model">
+                                    <div class="crm-gs-group-title"><t t-esc="grp.group"/></div>
+                                    <t t-foreach="grp.items" t-as="item" t-key="grp.model + '_' + item.id">
+                                        <div class="crm-gs-item" t-on-click="() => this.openGlobalSearchRecord(grp.model, item.id)">
+                                            <i t-att-class="grp.icon + ' crm-gs-icon'"></i>
+                                            <div class="crm-gs-text">
+                                                <div class="crm-gs-name"><t t-esc="item.name"/></div>
+                                                <div class="crm-gs-sub" t-if="item.sub"><t t-esc="item.sub"/></div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+
+                                <!-- Empty -->
+                                <t t-if="filteredSearchActions.length === 0 and state.globalSearchResults.length === 0">
+                                    <div class="crm-gs-empty">No results found</div>
+                                </t>
+                            </t>
+                        </div>
                     </div>
                 </div>
                 <div class="crm-topbar-right">

@@ -74,6 +74,11 @@ class CrmDashboard extends Component {
             adminMenuOpen: false, notifOpen: false,
             notifCount: 0, notifications: [],
             searchQuery: "", searchResults: [], searchOpen: false, mobileSearchOpen: false,
+            globalSearchQuery: "",
+            globalSearchOpen: false,
+            globalSearchLoading: false,
+            globalSearchResults: [],
+            createPerms: {},
             taskDialogOpen: false, selectedUser: null,
             taskNote: "", taskTitle: "",
             taskMemberSearch: "",
@@ -678,7 +683,6 @@ class CrmDashboard extends Component {
                 productStockCount, stockTotalVal,
                 canAccessQuickMenu, canViewLeadQuote, canViewCustomer, canViewProduct, canViewProductStock, canCreateProductStock, canEditProductStock, canDeleteProductStock, canViewExhibition, canViewEquipment, canViewTicket, canViewAmc, canViewUsers,
                 canCreateCompany, canExport,
-                // Advanced Analytics safe bindings (uses backend data if present, otherwise keeps safe state)
                 complaintBreakdown: s.complaint_counts?.breakdown ?? 0,
                 complaintPm: s.complaint_counts?.pm ?? 0,
                 complaintFreeCall: s.complaint_counts?.free_call ?? 0,
@@ -3279,6 +3283,81 @@ class CrmDashboard extends Component {
         this.actionService.doAction({
             type: "ir.actions.client",
             tag: "crm_analytics_dashboard",
+            target: "current",
+        });
+    }
+
+    get filteredSearchActions() {
+        const q = (this.state.globalSearchQuery || "").trim().toLowerCase();
+        if (q.length < 2) return [];
+        const adm = this.state.isAdmin;
+        const cp = this.state.createPerms || {};
+        const actions = [
+            { key: "create_lead", label: "Create Lead", icon: "fa fa-plus-circle", show: adm || cp.lead, run: () => this.newLead() },
+            { key: "create_ticket", label: "Create Service Ticket", icon: "fa fa-plus-circle", show: adm || cp.ticket, run: () => this.newServiceTicket() },
+            { key: "create_amc", label: "Create AMC", icon: "fa fa-plus-circle", show: adm || cp.amc, run: () => this.createAmc() },
+            { key: "menu_customers", label: "Customers", icon: "fa fa-users", show: adm || this.state.canViewCustomer, run: () => this.openContacts() },
+            { key: "menu_equipment", label: "Equipment Master", icon: "fa fa-wrench", show: adm || this.state.canViewEquipment, run: () => this.openEquipment() },
+            { key: "menu_tickets", label: "Service Tickets", icon: "fa fa-ticket", show: adm || this.state.canViewTicket, run: () => this.openServiceTickets() },
+            { key: "menu_amc", label: "AMC Contracts", icon: "fa fa-file-text-o", show: adm || this.state.canViewAmc, run: () => this.openAmcContracts() },
+            { key: "menu_product", label: "Product Master", icon: "fa fa-tags", show: adm || this.state.canViewProduct, run: () => this.openProductMaster() },
+            { key: "menu_stock", label: "Product Stock", icon: "fa fa-cubes", show: adm || this.state.canViewProductStock, run: () => this.openProductStock() },
+            { key: "menu_exhibition", label: "Exhibition Database", icon: "fa fa-address-card-o", show: adm || this.state.canViewExhibition, run: () => this.openExhibition() },
+        ];
+        return actions.filter((a) => a.show && a.label.toLowerCase().includes(q));
+    }
+
+    onGlobalSearchInput(ev) {
+        const val = ev.target.value || "";
+        this.state.globalSearchQuery = val;
+        if (this._gsTimer) clearTimeout(this._gsTimer);
+        if (val.trim().length < 2) {
+            this.state.globalSearchOpen = false;
+            this.state.globalSearchResults = [];
+            return;
+        }
+        this.state.globalSearchOpen = true;
+        this.state.globalSearchLoading = true;
+        this._gsTimer = setTimeout(() => this.runGlobalSearch(val.trim()), 300);
+    }
+
+    async runGlobalSearch(query) {
+        try {
+            const res = await rpc("/web/dataset/call_kw", {
+                model: "crm.analytics",
+                method: "global_search",
+                args: [query, this.state.selectedCompanies || []],
+                kwargs: {},
+            });
+            if (this.state.globalSearchQuery.trim() === query) {
+                this.state.globalSearchResults = (res && res.results) || [];
+                this.state.createPerms = (res && res.create_perms) || {};
+            }
+        } catch (e) {
+            this.state.globalSearchResults = [];
+        } finally {
+            this.state.globalSearchLoading = false;
+        }
+    }
+
+    clearGlobalSearch() {
+        this.state.globalSearchQuery = "";
+        this.state.globalSearchResults = [];
+        this.state.globalSearchOpen = false;
+    }
+
+    runGlobalSearchAction(act) {
+        this.clearGlobalSearch();
+        act.run();
+    }
+
+    openGlobalSearchRecord(model, resId) {
+        this.clearGlobalSearch();
+        this.go({
+            type: "ir.actions.act_window",
+            res_model: model,
+            res_id: resId,
+            views: [[false, "form"]],
             target: "current",
         });
     }

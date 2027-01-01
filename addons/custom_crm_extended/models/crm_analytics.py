@@ -708,3 +708,136 @@ class DashboardStats(models.Model):
             'allowed_uids': allowed_uids if user_filter else [],
             'user_filter_applied': bool(user_filter),
         }
+
+        @api.model
+    def global_search(self, query, company_ids=None):
+        query = (query or '').strip()
+        if not query or len(query) < 2:
+            return {'results': []}
+
+        user = self.env.user
+        is_admin = bool(user._is_admin() or user.has_group('base.group_system'))
+        job = user.crm_job_id
+
+        def has_perm(read_field, scope_field=None):
+            if is_admin:
+                return True
+            if scope_field:
+                scope = getattr(user, scope_field, False) or (getattr(job, scope_field, False) if job else False)
+                if scope in ('none', False):
+                    return False
+            if user.custom_perm_override:
+                return bool(getattr(user, read_field, False))
+            return bool(job and getattr(job, read_field, False))
+
+        def can_create(create_field):
+            if is_admin:
+                return True
+            if user.custom_perm_override:
+                return bool(getattr(user, create_field, False))
+            return bool(job and getattr(job, create_field, False))
+
+        results = []
+        limit = 5
+
+        # 1. Leads & Quotations
+        if has_perm('perm_lead_read', 'perm_lead_quote'):
+            leads = self.env['crm.lead'].search([('name', 'ilike', query)], limit=limit)
+            if leads:
+                results.append({
+                    'group': 'Leads',
+                    'icon': 'fa fa-bullseye',
+                    'model': 'crm.lead',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.partner_name or (r.stage_id.name if r.stage_id else '')} for r in leads],
+                })
+
+        # 2. Customers
+        if has_perm('perm_customer_read'):
+            partners = self.env['res.partner'].search([('name', 'ilike', query), ('is_company', '=', True)], limit=limit)
+            if partners:
+                results.append({
+                    'group': 'Customers',
+                    'icon': 'fa fa-users',
+                    'model': 'res.partner',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.email or r.phone or ''} for r in partners],
+                })
+
+        # 3. Equipment Master
+        if has_perm('perm_equipment_read', 'perm_equipment'):
+            eqs = self.env['crm.equipment'].search(['|', ('name', 'ilike', query), ('serial_number', 'ilike', query)], limit=limit)
+            if eqs:
+                results.append({
+                    'group': 'Equipment Master',
+                    'icon': 'fa fa-wrench',
+                    'model': 'crm.equipment',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.serial_number or ''} for r in eqs],
+                })
+
+        # 4. Service Tickets
+        if has_perm('perm_ticket_read', 'perm_service_ticket'):
+            tickets = self.env['service.ticket'].search([('name', 'ilike', query)], limit=limit)
+            if tickets:
+                results.append({
+                    'group': 'Service Tickets',
+                    'icon': 'fa fa-ticket',
+                    'model': 'service.ticket',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.ticket_status or ''} for r in tickets],
+                })
+
+        # 5. AMC Contracts
+        if has_perm('perm_amc_read', 'perm_amc'):
+            amcs = self.env['amc.contract'].search([('name', 'ilike', query)], limit=limit)
+            if amcs:
+                results.append({
+                    'group': 'AMC Contracts',
+                    'icon': 'fa fa-file-text-o',
+                    'model': 'amc.contract',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.contract_status or ''} for r in amcs],
+                })
+
+        # 6. Product Master
+        if has_perm('perm_product_read'):
+            prods = self.env['product.template'].search([('name', 'ilike', query)], limit=limit)
+            if prods:
+                results.append({
+                    'group': 'Product Master',
+                    'icon': 'fa fa-tags',
+                    'model': 'product.template',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.default_code or ''} for r in prods],
+                })
+
+        # 7. Product Stock
+        if has_perm('perm_product_stock_read', 'perm_product_stock'):
+            stocks = self.env['crm.product.stock'].search([('product_id.name', 'ilike', query)], limit=limit)
+            if stocks:
+                results.append({
+                    'group': 'Product Stock',
+                    'icon': 'fa fa-cubes',
+                    'model': 'crm.product.stock',
+                    'items': [{'id': r.id, 'name': r.product_id.name or '', 'sub': f"Qty: {r.current_stock}"} for r in stocks],
+                })
+
+        # 8. Exhibition Database
+        if has_perm('perm_exhibition_read'):
+            exh = self.env['exhibition.contact'].search([('name', 'ilike', query)], limit=limit)
+            if exh:
+                results.append({
+                    'group': 'Exhibition Database',
+                    'icon': 'fa fa-address-card-o',
+                    'model': 'exhibition.contact',
+                    'items': [{'id': r.id, 'name': r.name, 'sub': r.company_name or ''} for r in exh],
+                })
+
+        return {
+            'results': results,
+            'create_perms': {
+                'lead': can_create('perm_lead_create'),
+                'ticket': can_create('perm_ticket_create'),
+                'amc': can_create('perm_amc_create'),
+                'customer': can_create('perm_customer_create'),
+                'equipment': can_create('perm_equipment_create'),
+                'product': can_create('perm_product_create'),
+                'product_stock': can_create('perm_product_stock_create'),
+                'exhibition': can_create('perm_exhibition_create'),
+            },
+        }
