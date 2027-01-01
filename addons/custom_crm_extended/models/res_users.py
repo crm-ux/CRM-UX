@@ -2294,66 +2294,58 @@ class HrJob(models.Model):
     @api.onchange('perm_customer_all')
     def _onchange_perm_customer_all(self):
         val = self.perm_customer_all
-        self.perm_customer_create = val
-        self.perm_customer_write = val
-        self.perm_customer_read = val
-        self.perm_customer_unlink = val
+        if not val and not (self.perm_customer_create and self.perm_customer_write and self.perm_customer_read and self.perm_customer_unlink):
+            return
+        self.perm_customer_create = self.perm_customer_write = self.perm_customer_read = self.perm_customer_unlink = val
 
     @api.onchange('perm_equipment_all')
     def _onchange_perm_equipment_all(self):
         val = self.perm_equipment_all
-        self.perm_equipment_create = val
-        self.perm_equipment_write = val
-        self.perm_equipment_read = val
-        self.perm_equipment_unlink = val
+        if not val and not (self.perm_equipment_create and self.perm_equipment_write and self.perm_equipment_read and self.perm_equipment_unlink):
+            return
+        self.perm_equipment_create = self.perm_equipment_write = self.perm_equipment_read = self.perm_equipment_unlink = val
 
     @api.onchange('perm_ticket_all')
     def _onchange_perm_ticket_all(self):
         val = self.perm_ticket_all
-        self.perm_ticket_create = val
-        self.perm_ticket_write = val
-        self.perm_ticket_read = val
-        self.perm_ticket_unlink = val
+        if not val and not (self.perm_ticket_create and self.perm_ticket_write and self.perm_ticket_read and self.perm_ticket_unlink):
+            return
+        self.perm_ticket_create = self.perm_ticket_write = self.perm_ticket_read = self.perm_ticket_unlink = val
 
     @api.onchange('perm_amc_all')
     def _onchange_perm_amc_all(self):
         val = self.perm_amc_all
-        self.perm_amc_create = val
-        self.perm_amc_write = val
-        self.perm_amc_read = val
-        self.perm_amc_unlink = val
+        if not val and not (self.perm_amc_create and self.perm_amc_write and self.perm_amc_read and self.perm_amc_unlink):
+            return
+        self.perm_amc_create = self.perm_amc_write = self.perm_amc_read = self.perm_amc_unlink = val
 
     @api.onchange('perm_product_all')
     def _onchange_perm_product_all(self):
         val = self.perm_product_all
-        self.perm_product_create = val
-        self.perm_product_write = val
-        self.perm_product_read = val
-        self.perm_product_unlink = val
+        if not val and not (self.perm_product_create and self.perm_product_write and self.perm_product_read and self.perm_product_unlink):
+            return
+        self.perm_product_create = self.perm_product_write = self.perm_product_read = self.perm_product_unlink = val
 
     @api.onchange('perm_product_stock_all')
     def _onchange_perm_product_stock_all(self):
         val = self.perm_product_stock_all
-        self.perm_product_stock_create = val
-        self.perm_product_stock_write = val
-        self.perm_product_stock_read = val
-        self.perm_product_stock_unlink = val
+        if not val and not (self.perm_product_stock_create and self.perm_product_stock_write and self.perm_product_stock_read and self.perm_product_stock_unlink):
+            return
+        self.perm_product_stock_create = self.perm_product_stock_write = self.perm_product_stock_read = self.perm_product_stock_unlink = val
 
     @api.onchange('perm_exhibition_all')
     def _onchange_perm_exhibition_all(self):
         val = self.perm_exhibition_all
-        self.perm_exhibition_create = val
-        self.perm_exhibition_write = val
-        self.perm_exhibition_read = val
-        self.perm_exhibition_unlink = val
+        if not val and not (self.perm_exhibition_create and self.perm_exhibition_write and self.perm_exhibition_read and self.perm_exhibition_unlink):
+            return
+        self.perm_exhibition_create = self.perm_exhibition_write = self.perm_exhibition_read = self.perm_exhibition_unlink = val
 
     @api.onchange('perm_lead_all')
     def _onchange_perm_lead_all(self):
         val = self.perm_lead_all
-        self.perm_lead_create = val
-        self.perm_lead_write = val
-        self.perm_lead_read = val
-        self.perm_lead_unlink = val
+        if not val and not (self.perm_lead_create and self.perm_lead_write and self.perm_lead_read and self.perm_lead_unlink):
+            return
+        self.perm_lead_create = self.perm_lead_write = self.perm_lead_read = self.perm_lead_unlink = val
 
     @api.onchange(
         'perm_customer_create', 'perm_customer_write', 'perm_customer_read', 'perm_customer_unlink',
@@ -3122,67 +3114,59 @@ class CrmUserAccessControlWizard(models.TransientModel):
 
     @api.onchange('perm_customer_all')
     def _onchange_perm_customer_all(self):
-        v = self.perm_customer_all
-        self.perm_customer_create = v
-        self.perm_customer_write = v
-        self.perm_customer_read = v
-        self.perm_customer_unlink = v
+        val = self.perm_customer_all
+        if not val and not (self.perm_customer_create and self.perm_customer_write and self.perm_customer_read and self.perm_customer_unlink):
+            return
+        self.perm_customer_create = self.perm_customer_write = self.perm_customer_read = self.perm_customer_unlink = val
 
     @api.onchange('perm_equipment_all')
     def _onchange_perm_equipment_all(self):
-        v = self.perm_equipment_all
-        self.perm_equipment_create = v
-        self.perm_equipment_write = v
-        self.perm_equipment_read = v
-        self.perm_equipment_unlink = v
+        val = self.perm_equipment_all
+        if not val and not (self.perm_equipment_create and self.perm_equipment_write and self.perm_equipment_read and self.perm_equipment_unlink):
+            return
+        self.perm_equipment_create = self.perm_equipment_write = self.perm_equipment_read = self.perm_equipment_unlink = val
 
     @api.onchange('perm_ticket_all')
     def _onchange_perm_ticket_all(self):
-        v = self.perm_ticket_all
-        self.perm_ticket_create = v
-        self.perm_ticket_write = v
-        self.perm_ticket_read = v
-        self.perm_ticket_unlink = v
+        val = self.perm_ticket_all
+        if not val and not (self.perm_ticket_create and self.perm_ticket_write and self.perm_ticket_read and self.perm_ticket_unlink):
+            return
+        self.perm_ticket_create = self.perm_ticket_write = self.perm_ticket_read = self.perm_ticket_unlink = val
 
     @api.onchange('perm_amc_all')
     def _onchange_perm_amc_all(self):
-        v = self.perm_amc_all
-        self.perm_amc_create = v
-        self.perm_amc_write = v
-        self.perm_amc_read = v
-        self.perm_amc_unlink = v
+        val = self.perm_amc_all
+        if not val and not (self.perm_amc_create and self.perm_amc_write and self.perm_amc_read and self.perm_amc_unlink):
+            return
+        self.perm_amc_create = self.perm_amc_write = self.perm_amc_read = self.perm_amc_unlink = val
 
     @api.onchange('perm_product_all')
     def _onchange_perm_product_all(self):
-        v = self.perm_product_all
-        self.perm_product_create = v
-        self.perm_product_write = v
-        self.perm_product_read = v
-        self.perm_product_unlink = v
+        val = self.perm_product_all
+        if not val and not (self.perm_product_create and self.perm_product_write and self.perm_product_read and self.perm_product_unlink):
+            return
+        self.perm_product_create = self.perm_product_write = self.perm_product_read = self.perm_product_unlink = val
 
     @api.onchange('perm_product_stock_all')
     def _onchange_perm_product_stock_all(self):
         val = self.perm_product_stock_all
-        self.perm_product_stock_create = val
-        self.perm_product_stock_write = val
-        self.perm_product_stock_read = val
-        self.perm_product_stock_unlink = val
+        if not val and not (self.perm_product_stock_create and self.perm_product_stock_write and self.perm_product_stock_read and self.perm_product_stock_unlink):
+            return
+        self.perm_product_stock_create = self.perm_product_stock_write = self.perm_product_stock_read = self.perm_product_stock_unlink = val
 
     @api.onchange('perm_exhibition_all')
     def _onchange_perm_exhibition_all(self):
-        v = self.perm_exhibition_all
-        self.perm_exhibition_create = v
-        self.perm_exhibition_write = v
-        self.perm_exhibition_read = v
-        self.perm_exhibition_unlink = v
+        val = self.perm_exhibition_all
+        if not val and not (self.perm_exhibition_create and self.perm_exhibition_write and self.perm_exhibition_read and self.perm_exhibition_unlink):
+            return
+        self.perm_exhibition_create = self.perm_exhibition_write = self.perm_exhibition_read = self.perm_exhibition_unlink = val
 
     @api.onchange('perm_lead_all')
     def _onchange_perm_lead_all(self):
-        v = self.perm_lead_all
-        self.perm_lead_create = v
-        self.perm_lead_write = v
-        self.perm_lead_read = v
-        self.perm_lead_unlink = v
+        val = self.perm_lead_all
+        if not val and not (self.perm_lead_create and self.perm_lead_write and self.perm_lead_read and self.perm_lead_unlink):
+            return
+        self.perm_lead_create = self.perm_lead_write = self.perm_lead_read = self.perm_lead_unlink = val
 
     @api.onchange(
         'perm_customer_create', 'perm_customer_write', 'perm_customer_read', 'perm_customer_unlink',
