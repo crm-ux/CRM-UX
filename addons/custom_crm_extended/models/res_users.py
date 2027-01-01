@@ -2355,7 +2355,7 @@ class HrJob(models.Model):
         self.perm_lead_read = val
         self.perm_lead_unlink = val
 
-        @api.onchange(
+    @api.onchange(
         'perm_customer_create', 'perm_customer_write', 'perm_customer_read', 'perm_customer_unlink',
         'perm_equipment_create', 'perm_equipment_write', 'perm_equipment_read', 'perm_equipment_unlink',
         'perm_ticket_create', 'perm_ticket_write', 'perm_ticket_read', 'perm_ticket_unlink',
