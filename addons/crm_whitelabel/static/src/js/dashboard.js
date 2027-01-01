@@ -3293,9 +3293,19 @@ class CrmDashboard extends Component {
         const adm = this.state.isAdmin;
         const cp = this.state.createPerms || {};
         const actions = [
+            // Create Actions (controlled by Create access)
             { key: "create_lead", label: "Create Lead", icon: "fa fa-plus-circle", show: adm || cp.lead, run: () => this.newLead() },
+            { key: "create_quote", label: "Create Quotation", icon: "fa fa-plus-circle", show: adm || cp.lead, run: () => this.go({ type: "ir.actions.act_window", res_model: "sale.order", views: [[false, "form"]], target: "current" }) },
+            { key: "create_customer", label: "Create Customer", icon: "fa fa-plus-circle", show: adm || cp.customer, run: () => this.go({ type: "ir.actions.act_window", res_model: "res.partner", views: [[false, "form"]], target: "current", context: { default_is_company: true } }) },
+            { key: "create_equipment", label: "Create Equipment", icon: "fa fa-plus-circle", show: adm || cp.equipment, run: () => this.go({ type: "ir.actions.act_window", res_model: "equipment.master", views: [[false, "form"]], target: "current" }) },
             { key: "create_ticket", label: "Create Service Ticket", icon: "fa fa-plus-circle", show: adm || cp.ticket, run: () => this.newServiceTicket() },
             { key: "create_amc", label: "Create AMC", icon: "fa fa-plus-circle", show: adm || cp.amc, run: () => this.createAmc() },
+            { key: "create_product", label: "Create Product", icon: "fa fa-plus-circle", show: adm || cp.product, run: () => this.go({ type: "ir.actions.act_window", res_model: "product.template", views: [[false, "form"]], target: "current" }) },
+            { key: "create_stock", label: "Create Product Stock", icon: "fa fa-plus-circle", show: adm || cp.product_stock, run: () => this.go({ type: "ir.actions.act_window", res_model: "crm.product.stock", views: [[false, "form"]], target: "current" }) },
+            { key: "create_exhibition", label: "Create Exhibition Contact", icon: "fa fa-plus-circle", show: adm || cp.exhibition, run: () => this.go({ type: "ir.actions.act_window", res_model: "exhibition.contact", views: [[false, "form"]], target: "current" }) },
+            { key: "create_task", label: "Create Task", icon: "fa fa-plus-circle", show: adm || this.state.canAssignTask, run: () => this.go({ type: "ir.actions.act_window", res_model: "crm.task.management", views: [[false, "form"]], target: "current" }) },
+            { key: "create_todo", label: "Create To Do", icon: "fa fa-plus-circle", show: true, run: () => this.go({ type: "ir.actions.act_window", res_model: "crm.personal.todo", views: [[false, "form"]], target: "current" }) },
+            // Menu / List Actions (controlled by View access)
             { key: "menu_customers", label: "Customers", icon: "fa fa-users", show: adm || this.state.canViewCustomer, run: () => this.openContacts() },
             { key: "menu_equipment", label: "Equipment Master", icon: "fa fa-wrench", show: adm || this.state.canViewEquipment, run: () => this.openEquipment() },
             { key: "menu_tickets", label: "Service Tickets", icon: "fa fa-ticket", show: adm || this.state.canViewTicket, run: () => this.openServiceTickets() },
@@ -3303,6 +3313,9 @@ class CrmDashboard extends Component {
             { key: "menu_product", label: "Product Master", icon: "fa fa-tags", show: adm || this.state.canViewProduct, run: () => this.openProductMaster() },
             { key: "menu_stock", label: "Product Stock", icon: "fa fa-cubes", show: adm || this.state.canViewProductStock, run: () => this.openProductStock() },
             { key: "menu_exhibition", label: "Exhibition Database", icon: "fa fa-address-card-o", show: adm || this.state.canViewExhibition, run: () => this.openExhibition() },
+            { key: "menu_tasks", label: "Task Management", icon: "fa fa-tasks", show: true, run: () => this.openTaskManagement() },
+            { key: "menu_todo", label: "To Do List", icon: "fa fa-check-square-o", show: true, run: () => this.openPersonalTodo() },
+            { key: "menu_users", label: "Users", icon: "fa fa-user-circle", show: adm, run: () => this.openUsers() },
         ];
         return actions.filter((a) => a.show && a.label.toLowerCase().includes(q));
     }
