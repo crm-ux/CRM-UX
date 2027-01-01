@@ -3282,7 +3282,14 @@ button[class*="import_template"] i,
 }
 
 @media (max-width: 768px) {
-    .o-control-panel-adaptive-dropdown {
+
+    .o_control_panel .o-control-panel-adaptive-dropdown,
+    button.o-control-panel-adaptive-dropdown {
         display: none !important;
+        visibility: hidden !important;
+        width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
     }
 }
