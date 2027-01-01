@@ -376,7 +376,7 @@
                         <group class="custom_radio_clean">
                             <field name="perm_lead_quote" widget="radio" options="{'horizontal': true}"/>
                             <field name="perm_equipment" widget="radio" options="{'horizontal': true}"/>
-                            <field name="perm_product_stock" string="Product Stock"/>
+                            <field name="perm_product_stock" widget="radio" options="{'horizontal': true}"/>
                             <field name="perm_service_ticket" widget="radio" options="{'horizontal': true}"/>
                             <field name="perm_amc" widget="radio" options="{'horizontal': true}"/>
                         </group>
