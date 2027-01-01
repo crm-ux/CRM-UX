@@ -3296,7 +3296,7 @@ button[class*="import_template"] i,
 
 @media (max-width: 768px) {
 
-    .o_control_panel_main_buttons>.o-control-panel-adaptive-dropdown,
+    /* .o_control_panel_main_buttons>.o-control-panel-adaptive-dropdown,
     button.o-control-panel-adaptive-dropdown {
         display: none !important;
         position: absolute !important;
@@ -3304,19 +3304,21 @@ button[class*="import_template"] i,
         height: 0 !important;
         overflow: hidden !important;
         pointer-events: none !important;
-    }
+    } */
 
     .o_control_panel_main_buttons {
         gap: 0 !important;
     }
 
-    .o_control_panel .o_control_panel_main_buttons button.o_form_button_create:not(.o_import_file),
-    .o_control_panel .o_control_panel_main_buttons button.o_list_button_add:not(.o_import_file),
-    .o_control_panel .o_control_panel_main_buttons button.btn-outline-primary:not(.o_import_file):not([class*="o_import"]),
-    .o_control_panel .o_control_panel_main_buttons button.btn-primary:not(.o_import_file):not([class*="o_import"]) {
-        background: #0b3d91 !important;
-        background-color: #0b3d91 !important;
-        border: 1px solid #0b3d91 !important;
-        color: #ffffff !important;
+    .o_control_panel .o_control_panel_main_buttons button.btn-secondary.o-control-panel-adaptive-dropdown:not(.o_form_button_cancel):not([title="Search..."]):not(.o_file_input + button):not(.o_file_input ~ button) {
+        display: none !important;
+        visibility: hidden !important;
+        width: 0 !important;
+        height: 0 !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
     }
 }
