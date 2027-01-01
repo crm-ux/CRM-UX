@@ -3280,3 +3280,9 @@ button[class*="import_template"] i,
     font-size: 0.85rem;
     color: #94a3b8;
 }
+
+@media (max-width: 768px) {
+    .o-control-panel-adaptive-dropdown {
+        display: none !important;
+    }
+}
