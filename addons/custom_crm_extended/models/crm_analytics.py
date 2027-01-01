@@ -837,20 +837,6 @@ class DashboardStats(models.Model):
                     'items': [{'id': r.id, 'name': r.company_name or '', 'sub': ''} for r in exh],
                 })
 
-        return {
-            'results': results,
-            'create_perms': {
-                'lead': can_create('perm_lead_create'),
-                'ticket': can_create('perm_ticket_create'),
-                'amc': can_create('perm_amc_create'),
-                'customer': can_create('perm_customer_create'),
-                'equipment': can_create('perm_equipment_create'),
-                'product': can_create('perm_product_create'),
-                'product_stock': can_create('perm_product_stock_create'),
-                'exhibition': can_create('perm_exhibition_create'),
-            }, 
-        }
-
         # 9. Users (Admin only)
         if is_admin:
             users = self.env['res.users'].search([
@@ -917,3 +903,17 @@ class DashboardStats(models.Model):
                 'model': 'service.ticket.voucher.batch',
                 'items': [{'id': r.id, 'name': r.name or '', 'sub': ''} for r in vouchers],
             })
+
+        return {
+            'results': results,
+            'create_perms': {
+                'lead': can_create('perm_lead_create'),
+                'ticket': can_create('perm_ticket_create'),
+                'amc': can_create('perm_amc_create'),
+                'customer': can_create('perm_customer_create'),
+                'equipment': can_create('perm_equipment_create'),
+                'product': can_create('perm_product_create'),
+                'product_stock': can_create('perm_product_stock_create'),
+                'exhibition': can_create('perm_exhibition_create'),
+            },
+        }
