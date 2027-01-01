@@ -397,7 +397,7 @@ body:has(.crm-pro-dashboard) .o_loading {
     border-radius: 0.5rem;
     padding: 0.45rem 0.85rem;
     gap: 0.5rem;
-    width: 100%;
+    width: clamp(280px, 32vw, 460px);
     position: relative;
 }
 
