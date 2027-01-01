@@ -2270,7 +2270,7 @@ body:has(.crm-pro-dashboard) .o_loading {
 
 .crm-mobile-search-overlay {
     position: fixed !important;
-    inset: -100vmax !important;
+    inset: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
     min-width: 100vw !important;
