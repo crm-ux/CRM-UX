@@ -848,7 +848,7 @@ class DashboardStats(models.Model):
                 'product': can_create('perm_product_create'),
                 'product_stock': can_create('perm_product_stock_create'),
                 'exhibition': can_create('perm_exhibition_create'),
-            },
+            }, 
         }
 
         # 9. Users (Admin only)
