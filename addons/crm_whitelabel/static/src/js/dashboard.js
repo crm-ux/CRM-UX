@@ -3330,7 +3330,7 @@ class CrmDashboard extends Component {
     async runGlobalSearch(query) {
         try {
             const res = await rpc("/web/dataset/call_kw", {
-                model: "crm.analytics",
+                model: "crm.lead",
                 method: "global_search",
                 args: [query, this.state.selectedCompanies || []],
                 kwargs: {},
