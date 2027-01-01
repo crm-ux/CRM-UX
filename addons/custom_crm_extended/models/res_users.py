@@ -2324,7 +2324,7 @@ class HrJob(models.Model):
 
     @api.onchange('perm_product_stock_all')
     def _onchange_perm_product_stock_all(self):
-        v = self.perm_product_stock_all
+        val = self.perm_product_stock_all
         self.perm_product_stock_create = val
         self.perm_product_stock_write = val
         self.perm_product_stock_read = val
