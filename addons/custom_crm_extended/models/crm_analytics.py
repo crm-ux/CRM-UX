@@ -764,13 +764,22 @@ class DashboardStats(models.Model):
 
         # 3. Equipment Master
         if has_perm('perm_equipment_read', 'perm_equipment'):
-            eqs = self.env['equipment.master'].search(['|', ('name', 'ilike', query), ('serial_number', 'ilike', query)], limit=limit)
+            eqs = self.env['equipment.master'].search([
+                '|', '|',
+                ('equipment_id', 'ilike', query),
+                ('name.name', 'ilike', query),
+                ('serial_number', 'ilike', query),
+            ], limit=limit)
             if eqs:
                 results.append({
                     'group': 'Equipment Master',
                     'icon': 'fa fa-wrench',
                     'model': 'equipment.master',
-                    'items': [{'id': r.id, 'name': r.name, 'sub': r.serial_number or ''} for r in eqs],
+                    'items': [{
+                        'id': r.id,
+                        'name': f"{r.equipment_id} — {r.name.display_name}" if r.name else (r.equipment_id or ''),
+                        'sub': r.serial_number or '',
+                    } for r in eqs],
                 })
 
         # 4. Service Tickets
