@@ -3340,6 +3340,7 @@ class CrmDashboard extends Component {
                 this.state.createPerms = (res && res.create_perms) || {};
             }
         } catch (e) {
+            console.error("GLOBAL SEARCH ERROR:", e);
             this.state.globalSearchResults = [];
         } finally {
             this.state.globalSearchLoading = false;
