@@ -2283,7 +2283,7 @@ body:has(.crm-pro-dashboard) .o_loading {
     align-items: flex-start !important;
     justify-content: center !important;
     padding-top: 2rem !important;
-    padding: 1.5rem 0.75rem !important;
+    /* padding: 1.5rem 0.75rem !important; */
 }
 
 .crm-mobile-search-dialog {
