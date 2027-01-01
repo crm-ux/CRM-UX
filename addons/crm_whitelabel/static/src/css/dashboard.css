@@ -2271,10 +2271,10 @@ body:has(.crm-pro-dashboard) .o_loading {
 .crm-mobile-search-overlay {
     position: fixed !important;
     inset: -100vmax !important;
-    width: auto !important;
-    height: auto !important;
-    min-width: 200vw !important;
-    min-height: 200vh !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    min-width: 100vw !important;
+    min-height: 100vh !important;
     background: rgba(15, 23, 42, 0.5) !important;
     backdrop-filter: blur(4px) !important;
     -webkit-backdrop-filter: blur(4px) !important;
@@ -2283,7 +2283,6 @@ body:has(.crm-pro-dashboard) .o_loading {
     align-items: flex-start !important;
     justify-content: center !important;
     padding-top: 2rem !important;
-    /* padding: 1.5rem 0.75rem !important; */
 }
 
 .crm-mobile-search-dialog {
