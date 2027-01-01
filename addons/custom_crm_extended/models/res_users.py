@@ -3194,7 +3194,7 @@ class CrmUserAccessControlWizard(models.TransientModel):
         'perm_exhibition_create', 'perm_exhibition_write', 'perm_exhibition_read', 'perm_exhibition_unlink',
         'perm_lead_create', 'perm_lead_write', 'perm_lead_read', 'perm_lead_unlink',
     )
-    
+
     def _onchange_perm_crud_items(self):
         self.perm_customer_all = bool(self.perm_customer_create and self.perm_customer_write and self.perm_customer_read and self.perm_customer_unlink)
         self.perm_equipment_all = bool(self.perm_equipment_create and self.perm_equipment_write and self.perm_equipment_read and self.perm_equipment_unlink)
