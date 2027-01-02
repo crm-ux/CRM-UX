@@ -2014,7 +2014,7 @@ button[name="action_cancel_future_series"] i {
     max-height: clamp(240px, 60vh, 420px) !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    z-index: 1060 !important;
+    z-index: 10000 !important;
     scrollbar-width: thin !important;
     scrollbar-color: #94a3b8 #f1f5f9 !important;
 }
