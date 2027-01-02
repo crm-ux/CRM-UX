@@ -928,139 +928,13 @@ function navigateBackFromForm(resModel, actionService) {
             target: "current",
         }, { clearBreadcrumbs: true });
     } else {
-        actionService.doAction(435, { clearBreadcrumbs: true });
+        window.history.back();
     }
-}
 
-// ── Maintain Record IDs in SessionStorage for Pager Persistence Across Refresh ──
-patch(ListController.prototype, {
-    setup() {
-        super.setup(...arguments);
-        const stageNamesMap = {
-            "all": "All Pipeline",
-            "0": "Lead",
-            "5": "Contacted",
-            "7": "Tech. Discussion",
-            "10": "Qualified",
-            "20": "Opportunity",
-            "30": "Quotes",
-            "35": "Sent",
-            "40": "Negotiation",
-            "50": "Order Expected",
-            "90": "Won"
-        };
-
-        const detectCurrentStage = () => {
-            const domain = this.props.domain || this.env.searchModel?.domain || [];
-            let detectedStage = null;
-            if (Array.isArray(domain)) {
-                for (const cond of domain) {
-                    if (Array.isArray(cond)) {
-                        if (cond[0] === "x_stage_sequence" && cond[1] === "=") {
-                            detectedStage = String(cond[2]);
-                            break;
-                        }
-                        if (cond[0] === "x_quote_stage" && cond[1] === "=") {
-                            const revMap = { draft: "30", sent: "35", negotiation: "40", order_expected: "50", won: "90" };
-                            detectedStage = revMap[cond[2]] || "30";
-                            break;
-                        }
-                    }
-                }
-            }
-            return detectedStage;
-        };
-
-        const saveListIds = () => {
-            try {
-                const resModel = this.model?.root?.resModel || this.props?.resModel;
-                const records = this.model?.root?.records;
-                const ctx = this.props.context || this.env.searchModel?.context || {};
-                const detected = detectCurrentStage();
-
-                if (detected !== null) {
-                    sessionStorage.setItem("crm_from_total_pipeline", "true");
-                    sessionStorage.setItem("crm_last_stage_filter_val", detected);
-                    sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[detected] || "Pipeline");
-                } else if (ctx.from_total_pipeline) {
-                    sessionStorage.setItem("crm_from_total_pipeline", "true");
-                    if (ctx.default_stage_filter_val) {
-                        sessionStorage.setItem("crm_last_stage_filter_val", ctx.default_stage_filter_val);
-                        sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[ctx.default_stage_filter_val] || "Pipeline");
-                    } else {
-                        sessionStorage.setItem("crm_last_stage_filter_val", "all");
-                        sessionStorage.setItem("crm_last_stage_filter_name", "All Pipeline");
-                    }
-                    if (ctx.filter_employee_user_id) {
-                        sessionStorage.setItem("crm_last_employee_filter_val", ctx.filter_employee_user_id);
-                    }
-                } else if (resModel !== "crm.lead" && resModel !== "sale.order") {
-                    sessionStorage.removeItem("crm_from_total_pipeline");
-                }
-
-                if (resModel && records && records.length > 0) {
-                    const ids = records.map((r) => r.resId).filter(Boolean);
-                    if (ids.length > 0) {
-                        sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(ids));
-                        window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
-                        window.__crm_cached_res_ids[resModel] = ids;
-                        const effectiveStage = detected || ctx.default_stage_filter_val || "all";
-                        if (effectiveStage !== "all") {
-                            sessionStorage.setItem("crm_stage_ids_" + effectiveStage, JSON.stringify(ids));
-                        } else {
-                            sessionStorage.setItem("crm_active_pipeline_ids", JSON.stringify(ids));
-                        }
-                    }
-                }
-            } catch (e) { }
-        };
-        onMounted(() => {
-            saveListIds();
-        });
-        onWillUnmount(() => {
-            saveListIds();
-        });
-    },
-    async openRecord(record) {
-        try {
-            const orm = this.env?.services?.orm;
-            const resModel = this.model?.root?.resModel || this.props?.resModel;
-
-            // Verify record exists in database before opening (filters out deleted records like 173)
-            if (orm && resModel && record?.resId) {
-                try {
-                    const count = await orm.searchCount(resModel, [["id", "=", record.resId]]);
-                    if (count === 0) {
-                        if (this.env?.services?.notification) {
-                            this.env.services.notification.add(_t("This record is not available or has been deleted."), { type: "warning" });
-                        }
-                        if (this.model?.root?.load) {
-                            await this.model.root.load();
-                        }
-                        return;
-                    }
-                } catch (e) { }
-            }
-            const records = this.model?.root?.records;
-            const ctx = this.props.context || this.env.searchModel?.context || {};
-            const domain = this.props.domain || this.env.searchModel?.domain || [];
-            let detected = null;
-            if (Array.isArray(domain)) {
-                for (const cond of domain) {
-                    if (Array.isArray(cond)) {
-                        if (cond[0] === "x_stage_sequence" && cond[1] === "=") {
-                            detected = String(cond[2]);
-                            break;
-                        }
-                        if (cond[0] === "x_quote_stage" && cond[1] === "=") {
-                            const revMap = { draft: "30", sent: "35", negotiation: "40", order_expected: "50", won: "90" };
-                            detected = revMap[cond[2]] || "30";
-                            break;
-                        }
-                    }
-                }
-            }
-
+    // ── Maintain Record IDs in SessionStorage for Pager Persistence Across Refresh ──
+    patch(ListController.prototype, {
+        setup() {
+            super.setup(...arguments);
             const stageNamesMap = {
                 "all": "All Pipeline",
                 "0": "Lead",
@@ -1075,120 +949,287 @@ patch(ListController.prototype, {
                 "90": "Won"
             };
 
-            const targetStage = detected || ctx.default_stage_filter_val || "all";
-            if (ctx.from_total_pipeline || targetStage !== "all") {
-                sessionStorage.setItem("crm_from_total_pipeline", "true");
-            }
-            sessionStorage.setItem("crm_last_stage_filter_val", targetStage);
-            sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[targetStage] || "Pipeline");
-            if (record?.resId) {
-                sessionStorage.setItem("crm_record_stage_" + record.resId, targetStage);
-            }
-
-            if (resModel && records && records.length > 0) {
-                const ids = records.map((r) => r.resId).filter(Boolean);
-                if (ids.length > 0) {
-                    sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(ids));
-                    window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
-                    window.__crm_cached_res_ids[resModel] = ids;
-                    if (targetStage !== "all") {
-                        const stageSeq = parseInt(targetStage, 10);
-                        if (resModel === "crm.lead" && stageSeq >= 30) {
-                            sessionStorage.setItem("crm_stage_lead_ids_" + targetStage, JSON.stringify(ids));
-                        } else {
-                            sessionStorage.setItem("crm_stage_ids_" + targetStage, JSON.stringify(ids));
-                        }
-                    } else {
-                        sessionStorage.setItem("crm_active_pipeline_ids", JSON.stringify(ids));
-                    }
-                }
-            }
-
-            // For the 5 Quote Stages (Quotes:30, Sent:35, Negotiation:40, Order Expected:50, Won:90), open record directly as Quotation (sale.order)
-            if (resModel === "crm.lead" && record?.resId) {
-                const leadId = record.resId;
-                const orm = this.env?.services?.orm;
-                const action = this.actionService || this.action || this.env?.services?.action || window.__crm_action_service;
-
-                let seq = 0;
-                if (record.data?.x_stage_sequence !== undefined && record.data.x_stage_sequence !== false) {
-                    seq = parseInt(record.data.x_stage_sequence, 10);
-                } else if (targetStage && targetStage !== "all") {
-                    seq = parseInt(targetStage, 10);
-                }
-
-                if ((!seq || isNaN(seq)) && orm) {
-                    try {
-                        const lRes = await orm.read("crm.lead", [leadId], ["x_stage_sequence"]);
-                        if (lRes && lRes[0] && lRes[0].x_stage_sequence) {
-                            seq = parseInt(lRes[0].x_stage_sequence, 10);
-                        }
-                    } catch (e) { }
-                }
-
-                const isQuoteStage = Boolean(ctx.is_quote_stage || (seq && seq >= 30));
-
-                if (isQuoteStage && orm && action) {
-                    const leadIds = records && records.length > 0 ? records.map((r) => r.resId).filter(Boolean) : [leadId];
-                    const quotes = await orm.searchRead(
-                        "sale.order",
-                        [["opportunity_id", "in", leadIds]],
-                        ["id", "opportunity_id"],
-                        { order: "id desc" }
-                    );
-
-                    const leadToQuote = {};
-                    if (quotes && quotes.length > 0) {
-                        for (const q of quotes) {
-                            const oppId = Array.isArray(q.opportunity_id) ? q.opportunity_id[0] : q.opportunity_id;
-                            if (oppId && !leadToQuote[oppId]) {
-                                leadToQuote[oppId] = q.id;
+            const detectCurrentStage = () => {
+                const domain = this.props.domain || this.env.searchModel?.domain || [];
+                let detectedStage = null;
+                if (Array.isArray(domain)) {
+                    for (const cond of domain) {
+                        if (Array.isArray(cond)) {
+                            if (cond[0] === "x_stage_sequence" && cond[1] === "=") {
+                                detectedStage = String(cond[2]);
+                                break;
+                            }
+                            if (cond[0] === "x_quote_stage" && cond[1] === "=") {
+                                const revMap = { draft: "30", sent: "35", negotiation: "40", order_expected: "50", won: "90" };
+                                detectedStage = revMap[cond[2]] || "30";
+                                break;
                             }
                         }
                     }
+                }
+                return detectedStage;
+            };
 
-                    const targetQuoteId = leadToQuote[leadId];
-                    if (targetQuoteId) {
-                        const quoteIds = leadIds.map((lid) => leadToQuote[lid]).filter(Boolean);
-                        const stageVal = String(seq || 30);
+            const saveListIds = () => {
+                try {
+                    const resModel = this.model?.root?.resModel || this.props?.resModel;
+                    const records = this.model?.root?.records;
+                    const ctx = this.props.context || this.env.searchModel?.context || {};
+                    const detected = detectCurrentStage();
+
+                    if (detected !== null) {
                         sessionStorage.setItem("crm_from_total_pipeline", "true");
-                        sessionStorage.setItem("crm_last_stage_filter_val", stageVal);
-                        sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[stageVal] || "Quotes");
-                        sessionStorage.setItem("crm_record_stage_" + targetQuoteId, stageVal);
-                        sessionStorage.setItem("crm_stage_quote_ids_" + stageVal, JSON.stringify(quoteIds));
-                        sessionStorage.setItem("crm_active_res_ids_sale.order", JSON.stringify(quoteIds));
-                        window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
-                        window.__crm_cached_res_ids["sale.order"] = quoteIds;
+                        sessionStorage.setItem("crm_last_stage_filter_val", detected);
+                        sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[detected] || "Pipeline");
+                    } else if (ctx.from_total_pipeline) {
+                        sessionStorage.setItem("crm_from_total_pipeline", "true");
+                        if (ctx.default_stage_filter_val) {
+                            sessionStorage.setItem("crm_last_stage_filter_val", ctx.default_stage_filter_val);
+                            sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[ctx.default_stage_filter_val] || "Pipeline");
+                        } else {
+                            sessionStorage.setItem("crm_last_stage_filter_val", "all");
+                            sessionStorage.setItem("crm_last_stage_filter_name", "All Pipeline");
+                        }
+                        if (ctx.filter_employee_user_id) {
+                            sessionStorage.setItem("crm_last_employee_filter_val", ctx.filter_employee_user_id);
+                        }
+                    } else if (resModel !== "crm.lead" && resModel !== "sale.order") {
+                        sessionStorage.removeItem("crm_from_total_pipeline");
+                    }
 
-                        return action.doAction({
-                            type: "ir.actions.act_window",
-                            name: "Quotation",
-                            res_model: "sale.order",
-                            res_id: targetQuoteId,
-                            resIds: quoteIds,
-                            views: [[false, "form"]],
-                            context: {
-                                ...ctx,
-                                from_total_pipeline: true,
-                                default_stage_filter_val: stageVal,
-                                active_ids: quoteIds,
-                                res_ids: quoteIds,
-                            },
-                        });
+                    if (resModel && records && records.length > 0) {
+                        const ids = records.map((r) => r.resId).filter(Boolean);
+                        if (ids.length > 0) {
+                            sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(ids));
+                            window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
+                            window.__crm_cached_res_ids[resModel] = ids;
+                            const effectiveStage = detected || ctx.default_stage_filter_val || "all";
+                            if (effectiveStage !== "all") {
+                                sessionStorage.setItem("crm_stage_ids_" + effectiveStage, JSON.stringify(ids));
+                            } else {
+                                sessionStorage.setItem("crm_active_pipeline_ids", JSON.stringify(ids));
+                            }
+                        }
+                    }
+                } catch (e) { }
+            };
+            onMounted(() => {
+                saveListIds();
+            });
+            onWillUnmount(() => {
+                saveListIds();
+            });
+        },
+        async openRecord(record) {
+            try {
+                const orm = this.env?.services?.orm;
+                const resModel = this.model?.root?.resModel || this.props?.resModel;
+
+                // Verify record exists in database before opening (filters out deleted records like 173)
+                if (orm && resModel && record?.resId) {
+                    try {
+                        const count = await orm.searchCount(resModel, [["id", "=", record.resId]]);
+                        if (count === 0) {
+                            if (this.env?.services?.notification) {
+                                this.env.services.notification.add(_t("This record is not available or has been deleted."), { type: "warning" });
+                            }
+                            if (this.model?.root?.load) {
+                                await this.model.root.load();
+                            }
+                            return;
+                        }
+                    } catch (e) { }
+                }
+                const records = this.model?.root?.records;
+                const ctx = this.props.context || this.env.searchModel?.context || {};
+                const domain = this.props.domain || this.env.searchModel?.domain || [];
+                let detected = null;
+                if (Array.isArray(domain)) {
+                    for (const cond of domain) {
+                        if (Array.isArray(cond)) {
+                            if (cond[0] === "x_stage_sequence" && cond[1] === "=") {
+                                detected = String(cond[2]);
+                                break;
+                            }
+                            if (cond[0] === "x_quote_stage" && cond[1] === "=") {
+                                const revMap = { draft: "30", sent: "35", negotiation: "40", order_expected: "50", won: "90" };
+                                detected = revMap[cond[2]] || "30";
+                                break;
+                            }
+                        }
                     }
                 }
-            }
-        } catch (e) { }
-        return super.openRecord ? super.openRecord(...arguments) : undefined;
-    },
-});
 
-patch(KanbanController.prototype, {
-    setup() {
-        super.setup(...arguments);
-        const saveKanbanIds = () => {
+                const stageNamesMap = {
+                    "all": "All Pipeline",
+                    "0": "Lead",
+                    "5": "Contacted",
+                    "7": "Tech. Discussion",
+                    "10": "Qualified",
+                    "20": "Opportunity",
+                    "30": "Quotes",
+                    "35": "Sent",
+                    "40": "Negotiation",
+                    "50": "Order Expected",
+                    "90": "Won"
+                };
+
+                const targetStage = detected || ctx.default_stage_filter_val || "all";
+                if (ctx.from_total_pipeline || targetStage !== "all") {
+                    sessionStorage.setItem("crm_from_total_pipeline", "true");
+                }
+                sessionStorage.setItem("crm_last_stage_filter_val", targetStage);
+                sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[targetStage] || "Pipeline");
+                if (record?.resId) {
+                    sessionStorage.setItem("crm_record_stage_" + record.resId, targetStage);
+                }
+
+                if (resModel && records && records.length > 0) {
+                    const ids = records.map((r) => r.resId).filter(Boolean);
+                    if (ids.length > 0) {
+                        sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(ids));
+                        window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
+                        window.__crm_cached_res_ids[resModel] = ids;
+                        if (targetStage !== "all") {
+                            const stageSeq = parseInt(targetStage, 10);
+                            if (resModel === "crm.lead" && stageSeq >= 30) {
+                                sessionStorage.setItem("crm_stage_lead_ids_" + targetStage, JSON.stringify(ids));
+                            } else {
+                                sessionStorage.setItem("crm_stage_ids_" + targetStage, JSON.stringify(ids));
+                            }
+                        } else {
+                            sessionStorage.setItem("crm_active_pipeline_ids", JSON.stringify(ids));
+                        }
+                    }
+                }
+
+                // For the 5 Quote Stages (Quotes:30, Sent:35, Negotiation:40, Order Expected:50, Won:90), open record directly as Quotation (sale.order)
+                if (resModel === "crm.lead" && record?.resId) {
+                    const leadId = record.resId;
+                    const orm = this.env?.services?.orm;
+                    const action = this.actionService || this.action || this.env?.services?.action || window.__crm_action_service;
+
+                    let seq = 0;
+                    if (record.data?.x_stage_sequence !== undefined && record.data.x_stage_sequence !== false) {
+                        seq = parseInt(record.data.x_stage_sequence, 10);
+                    } else if (targetStage && targetStage !== "all") {
+                        seq = parseInt(targetStage, 10);
+                    }
+
+                    if ((!seq || isNaN(seq)) && orm) {
+                        try {
+                            const lRes = await orm.read("crm.lead", [leadId], ["x_stage_sequence"]);
+                            if (lRes && lRes[0] && lRes[0].x_stage_sequence) {
+                                seq = parseInt(lRes[0].x_stage_sequence, 10);
+                            }
+                        } catch (e) { }
+                    }
+
+                    const isQuoteStage = Boolean(ctx.is_quote_stage || (seq && seq >= 30));
+
+                    if (isQuoteStage && orm && action) {
+                        const leadIds = records && records.length > 0 ? records.map((r) => r.resId).filter(Boolean) : [leadId];
+                        const quotes = await orm.searchRead(
+                            "sale.order",
+                            [["opportunity_id", "in", leadIds]],
+                            ["id", "opportunity_id"],
+                            { order: "id desc" }
+                        );
+
+                        const leadToQuote = {};
+                        if (quotes && quotes.length > 0) {
+                            for (const q of quotes) {
+                                const oppId = Array.isArray(q.opportunity_id) ? q.opportunity_id[0] : q.opportunity_id;
+                                if (oppId && !leadToQuote[oppId]) {
+                                    leadToQuote[oppId] = q.id;
+                                }
+                            }
+                        }
+
+                        const targetQuoteId = leadToQuote[leadId];
+                        if (targetQuoteId) {
+                            const quoteIds = leadIds.map((lid) => leadToQuote[lid]).filter(Boolean);
+                            const stageVal = String(seq || 30);
+                            sessionStorage.setItem("crm_from_total_pipeline", "true");
+                            sessionStorage.setItem("crm_last_stage_filter_val", stageVal);
+                            sessionStorage.setItem("crm_last_stage_filter_name", stageNamesMap[stageVal] || "Quotes");
+                            sessionStorage.setItem("crm_record_stage_" + targetQuoteId, stageVal);
+                            sessionStorage.setItem("crm_stage_quote_ids_" + stageVal, JSON.stringify(quoteIds));
+                            sessionStorage.setItem("crm_active_res_ids_sale.order", JSON.stringify(quoteIds));
+                            window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
+                            window.__crm_cached_res_ids["sale.order"] = quoteIds;
+
+                            return action.doAction({
+                                type: "ir.actions.act_window",
+                                name: "Quotation",
+                                res_model: "sale.order",
+                                res_id: targetQuoteId,
+                                resIds: quoteIds,
+                                views: [[false, "form"]],
+                                context: {
+                                    ...ctx,
+                                    from_total_pipeline: true,
+                                    default_stage_filter_val: stageVal,
+                                    active_ids: quoteIds,
+                                    res_ids: quoteIds,
+                                },
+                            });
+                        }
+                    }
+                }
+            } catch (e) { }
+            return super.openRecord ? super.openRecord(...arguments) : undefined;
+        },
+    });
+
+    patch(KanbanController.prototype, {
+        setup() {
+            super.setup(...arguments);
+            const saveKanbanIds = () => {
+                try {
+                    const resModel = this.model?.root?.resModel || this.props?.resModel;
+                    let ids = [];
+                    const root = this.model?.root;
+                    if (root?.records?.length > 0) {
+                        ids = root.records.map((r) => r.resId).filter(Boolean);
+                    } else if (root?.groups?.length > 0) {
+                        for (const grp of root.groups) {
+                            if (grp.list?.records?.length > 0) {
+                                ids.push(...grp.list.records.map((r) => r.resId).filter(Boolean));
+                            }
+                        }
+                    }
+                    if (resModel && ids.length > 0) {
+                        sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(ids));
+                        window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
+                        window.__crm_cached_res_ids[resModel] = ids;
+                    }
+                } catch (e) { }
+            };
+            onMounted(saveKanbanIds);
+            onWillUnmount(saveKanbanIds);
+        },
+        async openRecord(record) {
             try {
+                const orm = this.env?.services?.orm;
                 const resModel = this.model?.root?.resModel || this.props?.resModel;
+
+                // Verify record exists in database before opening (filters out deleted records like 173)
+                if (orm && resModel && record?.resId) {
+                    try {
+                        const count = await orm.searchCount(resModel, [["id", "=", record.resId]]);
+                        if (count === 0) {
+                            if (this.env?.services?.notification) {
+                                this.env.services.notification.add(_t("This record is not available or has been deleted."), { type: "warning" });
+                            }
+                            if (this.model?.root?.load) {
+                                await this.model.root.load();
+                            }
+                            return;
+                        }
+                    } catch (e) { }
+                }
+                const ctx = this.props?.context || this.env?.searchModel?.context || {};
                 let ids = [];
                 const root = this.model?.root;
                 if (root?.records?.length > 0) {
@@ -1206,484 +1247,442 @@ patch(KanbanController.prototype, {
                     window.__crm_cached_res_ids[resModel] = ids;
                 }
             } catch (e) { }
-        };
-        onMounted(saveKanbanIds);
-        onWillUnmount(saveKanbanIds);
-    },
-    async openRecord(record) {
-        try {
+            return super.openRecord ? super.openRecord(...arguments) : undefined;
+        },
+    });
+
+    patch(FormController.prototype, {
+        setup() {
+            super.setup(...arguments);
+            this.actionService = this.env?.services?.action || this.action;
             const orm = this.env?.services?.orm;
-            const resModel = this.model?.root?.resModel || this.props?.resModel;
-
-            // Verify record exists in database before opening (filters out deleted records like 173)
-            if (orm && resModel && record?.resId) {
-                try {
-                    const count = await orm.searchCount(resModel, [["id", "=", record.resId]]);
-                    if (count === 0) {
-                        if (this.env?.services?.notification) {
-                            this.env.services.notification.add(_t("This record is not available or has been deleted."), { type: "warning" });
-                        }
-                        if (this.model?.root?.load) {
-                            await this.model.root.load();
-                        }
-                        return;
-                    }
-                } catch (e) { }
-            }
-            const ctx = this.props?.context || this.env?.searchModel?.context || {};
-            let ids = [];
-            const root = this.model?.root;
-            if (root?.records?.length > 0) {
-                ids = root.records.map((r) => r.resId).filter(Boolean);
-            } else if (root?.groups?.length > 0) {
-                for (const grp of root.groups) {
-                    if (grp.list?.records?.length > 0) {
-                        ids.push(...grp.list.records.map((r) => r.resId).filter(Boolean));
-                    }
-                }
-            }
-            if (resModel && ids.length > 0) {
-                sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(ids));
-                window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
-                window.__crm_cached_res_ids[resModel] = ids;
-            }
-        } catch (e) { }
-        return super.openRecord ? super.openRecord(...arguments) : undefined;
-    },
-});
-
-patch(FormController.prototype, {
-    setup() {
-        super.setup(...arguments);
-        this.actionService = this.env?.services?.action || this.action;
-        const orm = this.env?.services?.orm;
-        const resModel = this.props.resModel;
-        const currentResId = this.props.resId;
-
-        // Restore resIds on refresh so pager shows full record count immediately on initial render
-        if (resModel && currentResId) {
-            onWillStart(async () => {
-                let restoredIds = null;
-                const fromTotalPipeline = sessionStorage.getItem("crm_from_total_pipeline") === "true";
-                const lastStageVal = sessionStorage.getItem("crm_last_stage_filter_val") || "all";
-                try {
-                    if (fromTotalPipeline && lastStageVal !== "all") {
-                        if (resModel === "sale.order") {
-                            const quoteStored = sessionStorage.getItem("crm_stage_quote_ids_" + lastStageVal) || sessionStorage.getItem("crm_active_res_ids_sale.order");
-                            if (quoteStored) {
-                                try {
-                                    const parsedQuote = JSON.parse(quoteStored);
-                                    if (Array.isArray(parsedQuote) && parsedQuote.length > 1 && parsedQuote.includes(currentResId)) {
-                                        restoredIds = parsedQuote;
-                                    }
-                                } catch (e) { }
-                            }
-                        } else {
-                            const stageStored = sessionStorage.getItem("crm_stage_ids_" + lastStageVal);
-                            if (stageStored) {
-                                try {
-                                    const parsedStage = JSON.parse(stageStored);
-                                    if (Array.isArray(parsedStage) && parsedStage.length > 1 && parsedStage.includes(currentResId)) {
-                                        restoredIds = parsedStage;
-                                    }
-                                } catch (e) { }
-                            }
-                        }
-                    }
-                    if (!restoredIds && fromTotalPipeline && lastStageVal === "all") {
-                        const pipeStored = sessionStorage.getItem("crm_active_pipeline_ids");
-                        if (pipeStored) {
-                            const parsedPipe = JSON.parse(pipeStored);
-                            if (Array.isArray(parsedPipe) && parsedPipe.length > 1 && parsedPipe.includes(currentResId)) {
-                                restoredIds = parsedPipe;
-                            }
-                        }
-                    }
-                    if (!restoredIds) {
-                        const stored = sessionStorage.getItem("crm_active_res_ids_" + resModel);
-                        if (stored) {
-                            const parsed = JSON.parse(stored);
-                            if (Array.isArray(parsed) && parsed.length > 1 && parsed.includes(currentResId)) {
-                                restoredIds = parsed;
-                            }
-                        }
-                    }
-                } catch (e) { }
-
-                if (!restoredIds && orm) {
-                    try {
-                        const domain = this.props.domain || [];
-                        const searchRes = await orm.search(resModel, domain, { limit: 1000 });
-                        if (Array.isArray(searchRes) && searchRes.length > 1 && searchRes.includes(currentResId)) {
-                            restoredIds = searchRes;
-                            sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(restoredIds));
-                        }
-                    } catch (err) { }
-                }
-
-                if (restoredIds && restoredIds.length > 1) {
-                    window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
-                    window.__crm_cached_res_ids[resModel] = restoredIds;
-                    if (this.model?.root) {
-                        try {
-                            this.model.root.resIds = restoredIds;
-                        } catch (e) { }
-                    }
-                }
-            });
-        }
-    },
-
-    async discard() {
-        const actionService = this.actionService || this.action || this.env?.services?.action;
-
-        // If inside a modal/dialog/wizard, simply close the dialog without redirecting to Dashboard
-        if (this.props.close || this.env.config?.target === "new" || this.env.dialogData) {
-            if (this.model?.root?.discard) await this.model.root.discard();
-            if (typeof this.props.close === "function") {
-                this.props.close();
-            } else if (typeof this.env.dialogData?.close === "function") {
-                this.env.dialogData.close();
-            }
-            return;
-        }
-
-        const isDirty = this.model?.root?.isDirty ? await this.model.root.isDirty() : false;
-        const goBack = async () => {
-            if (this.model?.root?.discard) await this.model.root.discard();
             const resModel = this.props.resModel;
-            navigateBackFromForm(resModel, actionService);
-        };
+            const currentResId = this.props.resId;
 
-        if (isDirty) {
-            this.dialogService.add(ConfirmationDialog, {
-                title: _t("Cancel changes?"),
-                body: _t("The changes you made will be lost. Do you want to cancel and go back?"),
-                confirmLabel: _t("Cancel"),
-                cancelLabel: _t("Stay Here"),
-                confirm: goBack,
-                cancel: () => { },
-            });
-            return;
-        }
-        await goBack();
-    }
-});
+            // Restore resIds on refresh so pager shows full record count immediately on initial render
+            if (resModel && currentResId) {
+                onWillStart(async () => {
+                    let restoredIds = null;
+                    const fromTotalPipeline = sessionStorage.getItem("crm_from_total_pipeline") === "true";
+                    const lastStageVal = sessionStorage.getItem("crm_last_stage_filter_val") || "all";
+                    try {
+                        if (fromTotalPipeline && lastStageVal !== "all") {
+                            if (resModel === "sale.order") {
+                                const quoteStored = sessionStorage.getItem("crm_stage_quote_ids_" + lastStageVal) || sessionStorage.getItem("crm_active_res_ids_sale.order");
+                                if (quoteStored) {
+                                    try {
+                                        const parsedQuote = JSON.parse(quoteStored);
+                                        if (Array.isArray(parsedQuote) && parsedQuote.length > 1 && parsedQuote.includes(currentResId)) {
+                                            restoredIds = parsedQuote;
+                                        }
+                                    } catch (e) { }
+                                }
+                            } else {
+                                const stageStored = sessionStorage.getItem("crm_stage_ids_" + lastStageVal);
+                                if (stageStored) {
+                                    try {
+                                        const parsedStage = JSON.parse(stageStored);
+                                        if (Array.isArray(parsedStage) && parsedStage.length > 1 && parsedStage.includes(currentResId)) {
+                                            restoredIds = parsedStage;
+                                        }
+                                    } catch (e) { }
+                                }
+                            }
+                        }
+                        if (!restoredIds && fromTotalPipeline && lastStageVal === "all") {
+                            const pipeStored = sessionStorage.getItem("crm_active_pipeline_ids");
+                            if (pipeStored) {
+                                const parsedPipe = JSON.parse(pipeStored);
+                                if (Array.isArray(parsedPipe) && parsedPipe.length > 1 && parsedPipe.includes(currentResId)) {
+                                    restoredIds = parsedPipe;
+                                }
+                            }
+                        }
+                        if (!restoredIds) {
+                            const stored = sessionStorage.getItem("crm_active_res_ids_" + resModel);
+                            if (stored) {
+                                const parsed = JSON.parse(stored);
+                                if (Array.isArray(parsed) && parsed.length > 1 && parsed.includes(currentResId)) {
+                                    restoredIds = parsed;
+                                }
+                            }
+                        }
+                    } catch (e) { }
 
-// Auto-dismiss floating popovers/menus when scrolling the page/form
-if (typeof window !== "undefined") {
-    const handleScrollClose = (ev) => {
-        try {
-            // Never dismiss if any modal, dialog or wizard is currently active/open
-            if (document.querySelector(".modal.show, .o_dialog, .o_technical_modal")) {
+                    if (!restoredIds && orm) {
+                        try {
+                            const domain = this.props.domain || [];
+                            const searchRes = await orm.search(resModel, domain, { limit: 1000 });
+                            if (Array.isArray(searchRes) && searchRes.length > 1 && searchRes.includes(currentResId)) {
+                                restoredIds = searchRes;
+                                sessionStorage.setItem("crm_active_res_ids_" + resModel, JSON.stringify(restoredIds));
+                            }
+                        } catch (err) { }
+                    }
+
+                    if (restoredIds && restoredIds.length > 1) {
+                        window.__crm_cached_res_ids = window.__crm_cached_res_ids || {};
+                        window.__crm_cached_res_ids[resModel] = restoredIds;
+                        if (this.model?.root) {
+                            try {
+                                this.model.root.resIds = restoredIds;
+                            } catch (e) { }
+                        }
+                    }
+                });
+            }
+        },
+
+        async discard() {
+            const actionService = this.actionService || this.action || this.env?.services?.action;
+
+            // If inside a modal/dialog/wizard, simply close the dialog without redirecting to Dashboard
+            if (this.props.close || this.env.config?.target === "new" || this.env.dialogData) {
+                if (this.model?.root?.discard) await this.model.root.discard();
+                if (typeof this.props.close === "function") {
+                    this.props.close();
+                } else if (typeof this.env.dialogData?.close === "function") {
+                    this.env.dialogData.close();
+                }
                 return;
             }
 
-            const el = (ev && ev.target instanceof Element) ? ev.target : null;
-            if (el && typeof el.closest === "function") {
-                if (
-                    el.closest(".o_select_menu_menu") ||
-                    el.closest(".o_field_selection_menu") ||
-                    el.closest(".o-autocomplete--dropdown-menu") ||
-                    el.closest(".ui-autocomplete") ||
-                    el.closest(".dropdown-menu") ||
-                    el.closest(".o_datetime_picker")
-                ) {
+            const isDirty = this.model?.root?.isDirty ? await this.model.root.isDirty() : false;
+            const goBack = async () => {
+                if (this.model?.root?.discard) await this.model.root.discard();
+                const resModel = this.props.resModel;
+                navigateBackFromForm(resModel, actionService);
+            };
+
+            if (isDirty) {
+                this.dialogService.add(ConfirmationDialog, {
+                    title: _t("Cancel changes?"),
+                    body: _t("The changes you made will be lost. Do you want to cancel and go back?"),
+                    confirmLabel: _t("Cancel"),
+                    cancelLabel: _t("Stay Here"),
+                    confirm: goBack,
+                    cancel: () => { },
+                });
+                return;
+            }
+            await goBack();
+        }
+    });
+
+    // Auto-dismiss floating popovers/menus when scrolling the page/form
+    if (typeof window !== "undefined") {
+        const handleScrollClose = (ev) => {
+            try {
+                // Never dismiss if any modal, dialog or wizard is currently active/open
+                if (document.querySelector(".modal.show, .o_dialog, .o_technical_modal")) {
                     return;
                 }
-            }
 
-            // Close open select menus and dropdowns by clicking their active toggler
-            const openTogglers = document.querySelectorAll(
-                '.o_select_menu_toggler[aria-expanded="true"], ' +
-                '.dropdown-toggle[aria-expanded="true"], ' +
-                '[aria-expanded="true"]'
-            );
-            if (openTogglers.length > 0) {
-                openTogglers.forEach(t => {
-                    try { t.click(); } catch (e) { }
-                });
-            } else {
-                // If an untracked popover is open, trigger click on body element (never document)
-                const openPopovers = document.querySelectorAll(".o_select_menu_menu, .o_field_selection_menu, .o_popover");
-                if (openPopovers.length > 0 && document.body) {
-                    try { document.body.click(); } catch (e) { }
+                const el = (ev && ev.target instanceof Element) ? ev.target : null;
+                if (el && typeof el.closest === "function") {
+                    if (
+                        el.closest(".o_select_menu_menu") ||
+                        el.closest(".o_field_selection_menu") ||
+                        el.closest(".o-autocomplete--dropdown-menu") ||
+                        el.closest(".ui-autocomplete") ||
+                        el.closest(".dropdown-menu") ||
+                        el.closest(".o_datetime_picker")
+                    ) {
+                        return;
+                    }
                 }
+
+                // Close open select menus and dropdowns by clicking their active toggler
+                const openTogglers = document.querySelectorAll(
+                    '.o_select_menu_toggler[aria-expanded="true"], ' +
+                    '.dropdown-toggle[aria-expanded="true"], ' +
+                    '[aria-expanded="true"]'
+                );
+                if (openTogglers.length > 0) {
+                    openTogglers.forEach(t => {
+                        try { t.click(); } catch (e) { }
+                    });
+                } else {
+                    // If an untracked popover is open, trigger click on body element (never document)
+                    const openPopovers = document.querySelectorAll(".o_select_menu_menu, .o_field_selection_menu, .o_popover");
+                    if (openPopovers.length > 0 && document.body) {
+                        try { document.body.click(); } catch (e) { }
+                    }
+                }
+            } catch (err) {
+                // Silently ignore
             }
-        } catch (err) {
-            // Silently ignore
-        }
-    };
+        };
 
-    window.addEventListener("scroll", handleScrollClose, true);
-    window.addEventListener("wheel", handleScrollClose, { capture: true, passive: true });
-    window.addEventListener("touchmove", handleScrollClose, { capture: true, passive: true });
+        window.addEventListener("scroll", handleScrollClose, true);
+        window.addEventListener("wheel", handleScrollClose, { capture: true, passive: true });
+        window.addEventListener("touchmove", handleScrollClose, { capture: true, passive: true });
 
-    // Handle Cross (Cancel) button clicks on Form Views to reliably navigate back
-    document.addEventListener("click", async (ev) => {
-        const cancelBtn = ev.target.closest(".o_form_button_cancel, .o_form_status_indicator_buttons .fa-times");
-        if (!cancelBtn) return;
-        if (cancelBtn.closest(".modal, .o_dialog")) return;
+        // Handle Cross (Cancel) button clicks on Form Views to reliably navigate back
+        document.addEventListener("click", async (ev) => {
+            const cancelBtn = ev.target.closest(".o_form_button_cancel, .o_form_status_indicator_buttons .fa-times");
+            if (!cancelBtn) return;
+            if (cancelBtn.closest(".modal, .o_dialog")) return;
 
-        ev.preventDefault();
-        ev.stopPropagation();
+            ev.preventDefault();
+            ev.stopPropagation();
 
-        const actionService = window.__crm_action_service;
-        const controller = actionService?.currentController;
-        let resModel = controller?.props?.resModel || window.__crm_current_form_model;
-        if (!resModel) {
+            const actionService = window.__crm_action_service;
+            const controller = actionService?.currentController;
+            let resModel = controller?.props?.resModel || window.__crm_current_form_model;
+            if (!resModel) {
+                try {
+                    resModel = new URLSearchParams(window.location.hash.substring(1)).get("model");
+                } catch (e) { }
+            }
+
+            if (controller?.model?.root?.discard) {
+                try { await controller.model.root.discard(); } catch (e) { }
+            }
+
+            navigateBackFromForm(resModel, actionService);
+        }, true);
+    }
+
+    if (typeof window !== "undefined") {
+        window.navigateBackFromForm = navigateBackFromForm;
+
+        // Remove text 'New', 'Save', 'Discard' from DOM inside control panel and render clean icons
+        let isUpdatingButtons = false;
+        const cleanNewButtonsGlobally = () => {
+            if (isUpdatingButtons) return;
+            isUpdatingButtons = true;
             try {
-                resModel = new URLSearchParams(window.location.hash.substring(1)).get("model");
-            } catch (e) { }
-        }
-
-        if (controller?.model?.root?.discard) {
-            try { await controller.model.root.discard(); } catch (e) { }
-        }
-
-        navigateBackFromForm(resModel, actionService);
-    }, true);
-}
-
-if (typeof window !== "undefined") {
-    window.navigateBackFromForm = navigateBackFromForm;
-
-    // Remove text 'New', 'Save', 'Discard' from DOM inside control panel and render clean icons
-    let isUpdatingButtons = false;
-    const cleanNewButtonsGlobally = () => {
-        if (isUpdatingButtons) return;
-        isUpdatingButtons = true;
-        try {
-            const btns = document.querySelectorAll(
-                ".o_control_panel_main_buttons .o_form_button_create, " +
-                ".o_control_panel_main_buttons .o_list_button_add, " +
-                ".o_control_panel_main_buttons .o-kanban-button-new, " +
-                ".o_control_panel_main_buttons button.btn-outline-primary"
-            );
-            btns.forEach((btn) => {
-                let foundText = false;
-                Array.from(btn.childNodes).forEach((node) => {
-                    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-                        node.textContent = "";
-                        foundText = true;
-                    }
-                });
-                if (foundText || !btn.querySelector("i.fa-plus")) {
-                    btn.innerHTML = '<i class="fa fa-plus" style="font-size: 0.95rem !important; color: #ffffff !important; line-height: 1 !important; display: inline-block !important;"></i>';
-                }
-            });
-
-            // Editable list Save button (Floppy disk icon)
-            const saveBtns = document.querySelectorAll(
-                ".o_control_panel_main_buttons .o_list_button_save, " +
-                ".o_list_button_save"
-            );
-            saveBtns.forEach((btn) => {
-                let foundText = false;
-                Array.from(btn.childNodes).forEach((node) => {
-                    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-                        node.textContent = "";
-                        foundText = true;
-                    }
-                });
-                if (foundText || !btn.querySelector("i.fa-floppy-o")) {
-                    btn.innerHTML = '<i class="fa fa-floppy-o" style="font-size: 0.95rem !important; color: #ffffff !important; line-height: 1 !important; display: inline-block !important;"></i>';
-                }
-            });
-
-            // Editable list Discard button (Times / Cross icon)
-            const discardBtns = document.querySelectorAll(
-                ".o_control_panel_main_buttons .o_list_button_discard, " +
-                ".o_list_button_discard"
-            );
-            discardBtns.forEach((btn) => {
-                let foundText = false;
-                Array.from(btn.childNodes).forEach((node) => {
-                    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-                        node.textContent = "";
-                        foundText = true;
-                    }
-                });
-                if (foundText || !btn.querySelector("i.fa-times")) {
-                    btn.innerHTML = '<i class="fa fa-times" style="font-size: 0.95rem !important; color: #334155 !important; line-height: 1 !important; display: inline-block !important;"></i>';
-                }
-            });
-
-            // Dedicated Import Screen Handling (Screen 1: Upload, Screen 2: Mapping)
-            const isImportPage = window.location.href.includes("/import") ||
-                !!document.querySelector("input[name='ufile'], .o_import_file, .o_doc_link, .pt-3.pb-4.border-top") ||
-                (document.querySelector(".o_last_breadcrumb_item")?.textContent?.toLowerCase().includes("import") ?? false);
-
-            if (isImportPage) {
-                if (!document.body.classList.contains("crm_import_active")) {
-                    document.body.classList.add("crm_import_active");
-                }
-
-                const controlPanelBtns = document.querySelector(".o_control_panel_main_buttons");
-                if (controlPanelBtns) {
-                    const allButtons = Array.from(controlPanelBtns.querySelectorAll("button"));
-
-                    // Track configured buttons to ensure strictly ONE of each and zero duplicates
-                    let testFound = false;
-                    let importFound = false;
-                    let loadFileFound = false;
-                    let cancelFound = false;
-
-                    allButtons.forEach((btn) => {
-                        const t = btn.textContent.trim().toLowerCase();
-                        const title = (btn.getAttribute("title") || "").toLowerCase();
-
-                        // 1. TEST BUTTON
-                        if (t === "test" || title === "test" || btn.classList.contains("o_import_test")) {
-                            if (!testFound) {
-                                testFound = true;
-                                if (!btn.querySelector("i.fa-flask")) {
-                                    btn.innerHTML = '<i class="fa fa-flask" style="font-size: 0.95rem !important; color: #ffffff !important; line-height: 1 !important; display: inline-block !important;"></i>';
-                                }
-                                if (btn.getAttribute("title") !== "Test") btn.setAttribute("title", "Test");
-                                if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
-                            } else {
-                                if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
-                            }
-                        }
-                        // 2. IMPORT BUTTON
-                        else if (t === "import" || title === "import" || btn.classList.contains("o_import_import")) {
-                            if (!importFound) {
-                                importFound = true;
-                                const dlIcon = btn.querySelector("i.fa-download");
-                                if (!dlIcon) {
-                                    btn.innerHTML = '<i class="fa fa-download" style="font-size: 0.95rem !important; color: #0b3d91 !important; line-height: 1 !important; display: inline-block !important;"></i>';
-                                } else {
-                                    dlIcon.style.setProperty("color", "#0b3d91", "important");
-                                }
-                                if (btn.getAttribute("title") !== "Import") btn.setAttribute("title", "Import");
-                                if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
-                            } else {
-                                if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
-                            }
-                        }
-                        // 3. LOAD DATA FILE BUTTON
-                        else if (t.includes("data file") || t.includes("load") || t.includes("upload") || title.includes("data file") || btn.closest(".o_file_input") || btn.classList.contains("o_import_file")) {
-                            if (!loadFileFound) {
-                                loadFileFound = true;
-                                if (!btn.querySelector("i.fa-cloud-upload")) {
-                                    btn.innerHTML = '<i class="fa fa-cloud-upload" style="font-size: 0.95rem !important; color: #0b3d91 !important; line-height: 1 !important; display: inline-block !important;"></i>';
-                                }
-                                if (btn.getAttribute("title") !== "Load Data File") btn.setAttribute("title", "Load Data File");
-                                if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
-                                const fileSpan = btn.closest(".o_file_input");
-                                if (fileSpan && fileSpan.style.display !== "inline-flex") {
-                                    fileSpan.style.setProperty("display", "inline-flex", "important");
-                                }
-                            } else {
-                                if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
-                            }
-                        }
-                        // 4. CANCEL BUTTON
-                        else if (t === "cancel" || title === "cancel" || btn.classList.contains("o_import_cancel")) {
-                            if (!cancelFound) {
-                                cancelFound = true;
-                                if (!btn.querySelector("i.fa-times")) {
-                                    btn.innerHTML = '<i class="fa fa-times" style="font-size: 0.95rem !important; color: #475569 !important; line-height: 1 !important; display: inline-block !important;"></i>';
-                                }
-                                if (btn.getAttribute("title") !== "Cancel") btn.setAttribute("title", "Cancel");
-                                if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
-                            } else {
-                                if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
-                            }
-                        }
-                        // Any extra / duplicate button
-                        else {
-                            if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
+                const btns = document.querySelectorAll(
+                    ".o_control_panel_main_buttons .o_form_button_create, " +
+                    ".o_control_panel_main_buttons .o_list_button_add, " +
+                    ".o_control_panel_main_buttons .o-kanban-button-new, " +
+                    ".o_control_panel_main_buttons button.btn-outline-primary"
+                );
+                btns.forEach((btn) => {
+                    let foundText = false;
+                    Array.from(btn.childNodes).forEach((node) => {
+                        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+                            node.textContent = "";
+                            foundText = true;
                         }
                     });
-                }
-
-                // Hide Help & FAQ & Template section on both screens
-                const helpSections = document.querySelectorAll(
-                    ".pt-3.pb-4.border-top, .o_doc_link, a[href*='export_import_data'], a[href*='faq'], a[href*='FAQ'], .o_import_template_link, [class*='import_template'], a[href$='.xls']"
-                );
-                helpSections.forEach((el) => {
-                    const target = el.matches(".pt-3.pb-4.border-top") ? el : (el.closest(".pt-3.pb-4.border-top, .border-top, .mb-3, .mb-4, .mt-3, .mt-4, .text-muted, div:not(.o_action_manager):not(.o_content):not(.o_control_panel)") || el);
-                    if (target && target.style.display !== "none") {
-                        target.style.setProperty("display", "none", "important");
+                    if (foundText || !btn.querySelector("i.fa-plus")) {
+                        btn.innerHTML = '<i class="fa fa-plus" style="font-size: 0.95rem !important; color: #ffffff !important; line-height: 1 !important; display: inline-block !important;"></i>';
                     }
                 });
-                document.querySelectorAll("h4, h5, p, span").forEach((el) => {
-                    const text = el.textContent?.trim().toLowerCase() || "";
-                    if (text === "help" || text.startsWith("need help?")) {
-                        const target = el.closest(".pt-3.pb-4.border-top, .border-top, .mb-3, .mb-4, .mt-3, .mt-4, div:not(.o_action_manager):not(.o_content):not(.o_control_panel)") || el;
+
+                // Editable list Save button (Floppy disk icon)
+                const saveBtns = document.querySelectorAll(
+                    ".o_control_panel_main_buttons .o_list_button_save, " +
+                    ".o_list_button_save"
+                );
+                saveBtns.forEach((btn) => {
+                    let foundText = false;
+                    Array.from(btn.childNodes).forEach((node) => {
+                        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+                            node.textContent = "";
+                            foundText = true;
+                        }
+                    });
+                    if (foundText || !btn.querySelector("i.fa-floppy-o")) {
+                        btn.innerHTML = '<i class="fa fa-floppy-o" style="font-size: 0.95rem !important; color: #ffffff !important; line-height: 1 !important; display: inline-block !important;"></i>';
+                    }
+                });
+
+                // Editable list Discard button (Times / Cross icon)
+                const discardBtns = document.querySelectorAll(
+                    ".o_control_panel_main_buttons .o_list_button_discard, " +
+                    ".o_list_button_discard"
+                );
+                discardBtns.forEach((btn) => {
+                    let foundText = false;
+                    Array.from(btn.childNodes).forEach((node) => {
+                        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+                            node.textContent = "";
+                            foundText = true;
+                        }
+                    });
+                    if (foundText || !btn.querySelector("i.fa-times")) {
+                        btn.innerHTML = '<i class="fa fa-times" style="font-size: 0.95rem !important; color: #334155 !important; line-height: 1 !important; display: inline-block !important;"></i>';
+                    }
+                });
+
+                // Dedicated Import Screen Handling (Screen 1: Upload, Screen 2: Mapping)
+                const isImportPage = window.location.href.includes("/import") ||
+                    !!document.querySelector("input[name='ufile'], .o_import_file, .o_doc_link, .pt-3.pb-4.border-top") ||
+                    (document.querySelector(".o_last_breadcrumb_item")?.textContent?.toLowerCase().includes("import") ?? false);
+
+                if (isImportPage) {
+                    if (!document.body.classList.contains("crm_import_active")) {
+                        document.body.classList.add("crm_import_active");
+                    }
+
+                    const controlPanelBtns = document.querySelector(".o_control_panel_main_buttons");
+                    if (controlPanelBtns) {
+                        const allButtons = Array.from(controlPanelBtns.querySelectorAll("button"));
+
+                        // Track configured buttons to ensure strictly ONE of each and zero duplicates
+                        let testFound = false;
+                        let importFound = false;
+                        let loadFileFound = false;
+                        let cancelFound = false;
+
+                        allButtons.forEach((btn) => {
+                            const t = btn.textContent.trim().toLowerCase();
+                            const title = (btn.getAttribute("title") || "").toLowerCase();
+
+                            // 1. TEST BUTTON
+                            if (t === "test" || title === "test" || btn.classList.contains("o_import_test")) {
+                                if (!testFound) {
+                                    testFound = true;
+                                    if (!btn.querySelector("i.fa-flask")) {
+                                        btn.innerHTML = '<i class="fa fa-flask" style="font-size: 0.95rem !important; color: #ffffff !important; line-height: 1 !important; display: inline-block !important;"></i>';
+                                    }
+                                    if (btn.getAttribute("title") !== "Test") btn.setAttribute("title", "Test");
+                                    if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
+                                } else {
+                                    if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
+                                }
+                            }
+                            // 2. IMPORT BUTTON
+                            else if (t === "import" || title === "import" || btn.classList.contains("o_import_import")) {
+                                if (!importFound) {
+                                    importFound = true;
+                                    const dlIcon = btn.querySelector("i.fa-download");
+                                    if (!dlIcon) {
+                                        btn.innerHTML = '<i class="fa fa-download" style="font-size: 0.95rem !important; color: #0b3d91 !important; line-height: 1 !important; display: inline-block !important;"></i>';
+                                    } else {
+                                        dlIcon.style.setProperty("color", "#0b3d91", "important");
+                                    }
+                                    if (btn.getAttribute("title") !== "Import") btn.setAttribute("title", "Import");
+                                    if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
+                                } else {
+                                    if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
+                                }
+                            }
+                            // 3. LOAD DATA FILE BUTTON
+                            else if (t.includes("data file") || t.includes("load") || t.includes("upload") || title.includes("data file") || btn.closest(".o_file_input") || btn.classList.contains("o_import_file")) {
+                                if (!loadFileFound) {
+                                    loadFileFound = true;
+                                    if (!btn.querySelector("i.fa-cloud-upload")) {
+                                        btn.innerHTML = '<i class="fa fa-cloud-upload" style="font-size: 0.95rem !important; color: #0b3d91 !important; line-height: 1 !important; display: inline-block !important;"></i>';
+                                    }
+                                    if (btn.getAttribute("title") !== "Load Data File") btn.setAttribute("title", "Load Data File");
+                                    if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
+                                    const fileSpan = btn.closest(".o_file_input");
+                                    if (fileSpan && fileSpan.style.display !== "inline-flex") {
+                                        fileSpan.style.setProperty("display", "inline-flex", "important");
+                                    }
+                                } else {
+                                    if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
+                                }
+                            }
+                            // 4. CANCEL BUTTON
+                            else if (t === "cancel" || title === "cancel" || btn.classList.contains("o_import_cancel")) {
+                                if (!cancelFound) {
+                                    cancelFound = true;
+                                    if (!btn.querySelector("i.fa-times")) {
+                                        btn.innerHTML = '<i class="fa fa-times" style="font-size: 0.95rem !important; color: #475569 !important; line-height: 1 !important; display: inline-block !important;"></i>';
+                                    }
+                                    if (btn.getAttribute("title") !== "Cancel") btn.setAttribute("title", "Cancel");
+                                    if (btn.style.display !== "inline-flex") btn.style.setProperty("display", "inline-flex", "important");
+                                } else {
+                                    if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
+                                }
+                            }
+                            // Any extra / duplicate button
+                            else {
+                                if (btn.style.display !== "none") btn.style.setProperty("display", "none", "important");
+                            }
+                        });
+                    }
+
+                    // Hide Help & FAQ & Template section on both screens
+                    const helpSections = document.querySelectorAll(
+                        ".pt-3.pb-4.border-top, .o_doc_link, a[href*='export_import_data'], a[href*='faq'], a[href*='FAQ'], .o_import_template_link, [class*='import_template'], a[href$='.xls']"
+                    );
+                    helpSections.forEach((el) => {
+                        const target = el.matches(".pt-3.pb-4.border-top") ? el : (el.closest(".pt-3.pb-4.border-top, .border-top, .mb-3, .mb-4, .mt-3, .mt-4, .text-muted, div:not(.o_action_manager):not(.o_content):not(.o_control_panel)") || el);
                         if (target && target.style.display !== "none") {
                             target.style.setProperty("display", "none", "important");
                         }
+                    });
+                    document.querySelectorAll("h4, h5, p, span").forEach((el) => {
+                        const text = el.textContent?.trim().toLowerCase() || "";
+                        if (text === "help" || text.startsWith("need help?")) {
+                            const target = el.closest(".pt-3.pb-4.border-top, .border-top, .mb-3, .mb-4, .mt-3, .mt-4, div:not(.o_action_manager):not(.o_content):not(.o_control_panel)") || el;
+                            if (target && target.style.display !== "none") {
+                                target.style.setProperty("display", "none", "important");
+                            }
+                        }
+                    });
+                } else {
+                    if (document.body.classList.contains("crm_import_active")) {
+                        document.body.classList.remove("crm_import_active");
                     }
-                });
-            } else {
-                if (document.body.classList.contains("crm_import_active")) {
-                    document.body.classList.remove("crm_import_active");
                 }
+            } finally {
+                isUpdatingButtons = false;
             }
-        } finally {
-            isUpdatingButtons = false;
-        }
-    };
+        };
 
-    const navObserver = new MutationObserver(() => {
-        cleanNewButtonsGlobally();
-    });
-
-    if (document.body) {
-        navObserver.observe(document.body, { childList: true, subtree: true });
-        cleanNewButtonsGlobally();
-    } else {
-        document.addEventListener("DOMContentLoaded", () => {
-            navObserver.observe(document.body, { childList: true, subtree: true });
+        const navObserver = new MutationObserver(() => {
             cleanNewButtonsGlobally();
         });
-    }
-}
 
-patch(CalendarController.prototype, {
-    setup() {
-        super.setup(...arguments);
-        const fixHeaderYear = () => {
-            document.querySelectorAll(".o_calendar_header h5").forEach((h5) => {
-                if (h5.textContent) {
-                    h5.textContent = h5.textContent.replace(/(\b\d{4})\s+\1\b/g, "$1");
-                }
+        if (document.body) {
+            navObserver.observe(document.body, { childList: true, subtree: true });
+            cleanNewButtonsGlobally();
+        } else {
+            document.addEventListener("DOMContentLoaded", () => {
+                navObserver.observe(document.body, { childList: true, subtree: true });
+                cleanNewButtonsGlobally();
             });
-        };
-        onMounted(fixHeaderYear);
-    },
-    get currentDate() {
-        const res = super.currentDate;
-        return typeof res === "string" ? res.replace(/(\b\d{4})\s+\1$/, "$1") : res;
-    },
-});
-
-// PO Number: click badge to edit, blur to show badges
-document.addEventListener("click", (ev) => {
-    const badgeBox = ev.target.closest(".crm_po_number_wrapper [name='x_po_number_badges_html']");
-    if (badgeBox) {
-        const wrapper = badgeBox.closest(".crm_po_number_wrapper");
-        wrapper.classList.add("crm_editing");
-        const inp = wrapper.querySelector("[name='x_po_number'] input");
-        if (inp) {
-            inp.focus();
-            inp.selectionStart = inp.selectionEnd = inp.value.length;
         }
     }
-});
-document.addEventListener("focusout", (ev) => {
-    const inp = ev.target.closest(".crm_po_number_wrapper [name='x_po_number'] input");
-    if (inp) {
-        const wrapper = inp.closest(".crm_po_number_wrapper");
-        setTimeout(() => wrapper && wrapper.classList.remove("crm_editing"), 150);
-    }
-});
 
-patch(Dropdown.prototype, {
-    get isBottomSheet() {
-        return false;
-    },
-});
+    patch(CalendarController.prototype, {
+        setup() {
+            super.setup(...arguments);
+            const fixHeaderYear = () => {
+                document.querySelectorAll(".o_calendar_header h5").forEach((h5) => {
+                    if (h5.textContent) {
+                        h5.textContent = h5.textContent.replace(/(\b\d{4})\s+\1\b/g, "$1");
+                    }
+                });
+            };
+            onMounted(fixHeaderYear);
+        },
+        get currentDate() {
+            const res = super.currentDate;
+            return typeof res === "string" ? res.replace(/(\b\d{4})\s+\1$/, "$1") : res;
+        },
+    });
+
+    // PO Number: click badge to edit, blur to show badges
+    document.addEventListener("click", (ev) => {
+        const badgeBox = ev.target.closest(".crm_po_number_wrapper [name='x_po_number_badges_html']");
+        if (badgeBox) {
+            const wrapper = badgeBox.closest(".crm_po_number_wrapper");
+            wrapper.classList.add("crm_editing");
+            const inp = wrapper.querySelector("[name='x_po_number'] input");
+            if (inp) {
+                inp.focus();
+                inp.selectionStart = inp.selectionEnd = inp.value.length;
+            }
+        }
+    });
+    document.addEventListener("focusout", (ev) => {
+        const inp = ev.target.closest(".crm_po_number_wrapper [name='x_po_number'] input");
+        if (inp) {
+            const wrapper = inp.closest(".crm_po_number_wrapper");
+            setTimeout(() => wrapper && wrapper.classList.remove("crm_editing"), 150);
+        }
+    });
+
+    patch(Dropdown.prototype, {
+        get isBottomSheet() {
+            return false;
+        },
+    });
