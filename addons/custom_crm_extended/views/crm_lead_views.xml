@@ -139,7 +139,14 @@
                            ('lost_reason_id.name', 'ilike', self),
                            ('tag_ids.name', 'ilike', self),
                            ('x_created_by_id.name', 'ilike', self),
-                           ('x_last_modified_by_id.name', 'ilike', self)]"/>
+                           ('x_last_modified_by_id.name', 'ilike', self)],
+                           ('service_contract', 'ilike', self),
+                           ('firmware_version', 'ilike', self),
+                           ('address', 'ilike', self),
+                           ('accessories', 'ilike', self),
+                           ('remarks', 'ilike', self),
+                           ('create_uid.name', 'ilike', self),
+                           ('write_uid.name', 'ilike', self)]"/>
                 <field name="x_quote_number" string="Quote Number"/>
             </xpath>
         </field>
