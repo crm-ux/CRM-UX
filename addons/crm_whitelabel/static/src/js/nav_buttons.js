@@ -83,19 +83,6 @@ document.addEventListener("drop", (ev) => {
     }
 });
 
-// Mobile fix: ensure ActionMenus (gear) dropdown toggles cleanly on < 768px
-document.addEventListener("pointerup", (ev) => {
-    if (window.innerWidth >= 768) return;
-    const btn = ev.target.closest(".o_cp_action_menus button.o-dropdown");
-    if (!btn) return;
-    setTimeout(() => {
-        if (btn.getAttribute("aria-expanded") !== "true") {
-            btn.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-            btn.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
-            btn.click();
-        }
-    }, 50);
-}, true);
 
 // Centralized Interceptor: Convert Missing Record error notifications into clean Modal Popup
 patch(notificationService, {
