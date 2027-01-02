@@ -113,10 +113,10 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='name']" position="before">
                 <field name="name" string="All"
-                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                       filter_domain
                            ('name', 'ilike', self),
                            ('x_quote_number', 'ilike', self),
-                           ('x_po_number', 'ilike', self),
+                           ('x_po_number', 'ilike', self),="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
                            ('partner_id.name', 'ilike', self),
                            ('partner_name', 'ilike', self),
                            ('contact_name', 'ilike', self),

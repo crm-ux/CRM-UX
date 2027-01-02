@@ -360,6 +360,41 @@
         </field>
     </record>
 
+    <record id="view_service_ticket_search_all" model="ir.ui.view">
+        <field name="name">service.ticket.search.all</field>
+        <field name="model">service.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Search Service Tickets">
+                <field name="name" string="All"
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                           ('name', 'ilike', self),
+                           ('ticket_id', 'ilike', self),
+                           ('company_id.name', 'ilike', self),
+                           ('equipment_id.equipment_id', 'ilike', self),
+                           ('amc_id.name', 'ilike', self),
+                           ('partner_id.name', 'ilike', self),
+                           ('site_name', 'ilike', self),
+                           ('contact_person', 'ilike', self),
+                           ('contact_number', 'ilike', self),
+                           ('email', 'ilike', self),
+                           ('model_number', 'ilike', self),
+                           ('serial_number', 'ilike', self),
+                           ('part_number', 'ilike', self),
+                           ('complaint_type', 'ilike', self),
+                           ('complaint_description', 'ilike', self),
+                           ('priority', 'ilike', self),
+                           ('engineer_id.name', 'ilike', self),
+                           ('report_number', 'ilike', self),
+                           ('spare_parts_used', 'ilike', self),
+                           ('ticket_status', 'ilike', self)]"/>
+                <field name="name" string="Ticket Number"/>
+                <field name="partner_id" string="Customer Name"/>
+                <field name="serial_number" string="Serial Number"/>
+                <field name="ticket_status" string="Status"/>
+            </search>
+        </field>
+    </record>
+
     <!-- Service Ticket Search View -->
     <record id="view_service_ticket_search" model="ir.ui.view">
         <field name="name">service.ticket.search</field>

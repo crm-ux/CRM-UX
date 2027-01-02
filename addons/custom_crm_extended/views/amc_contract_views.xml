@@ -164,6 +164,23 @@
         <field name="model">amc.contract</field>
         <field name="arch" type="xml">
             <search string="Search AMC Contracts">
+                <field name="name" string="All"
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                           ('name', 'ilike', self),
+                           ('contract_status', 'ilike', self),
+                           ('partner_id.name', 'ilike', self),
+                           ('customer_address', 'ilike', self),
+                           ('gstin', 'ilike', self),
+                           ('contact_person', 'ilike', self),
+                           ('mobile', 'ilike', self),
+                           ('location', 'ilike', self),
+                           ('email', 'ilike', self),
+                           ('contract_value', 'ilike', self),
+                           ('payment_terms', 'ilike', self),
+                           ('po_number', 'ilike', self),
+                           ('invoice_number', 'ilike', self),
+                           ('company_id.name', 'ilike', self),
+                           ('user_id.name', 'ilike', self)]"/>
                 <field name="name" string="AMC No."/>
                 <field name="partner_id" string="Customer Name"/>
                 <field name="contract_status" string="Status"/>

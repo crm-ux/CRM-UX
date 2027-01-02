@@ -35,4 +35,29 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_res_partner_search_all" model="ir.ui.view">
+        <field name="name">res.partner.search.all</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="name" string="All"
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|',
+                           ('name', 'ilike', self),
+                           ('email', 'ilike', self),
+                           ('phone', 'ilike', self),
+                           ('city', 'ilike', self),
+                           ('state_id.name', 'ilike', self),
+                           ('country_id.name', 'ilike', self),
+                           ('vat', 'ilike', self),
+                           ('x_site_name', 'ilike', self),
+                           ('x_building', 'ilike', self),
+                           ('x_floor', 'ilike', self),
+                           ('x_department', 'ilike', self),
+                           ('x_room_number', 'ilike', self),
+                           ('street', 'ilike', self)]"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

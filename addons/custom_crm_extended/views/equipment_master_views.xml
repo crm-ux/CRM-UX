@@ -104,6 +104,41 @@
         </field>
     </record>
 
+    <record id="view_equipment_master_search_all" model="ir.ui.view">
+        <field name="name">equipment.master.search.all</field>
+        <field name="model">equipment.master</field>
+        <field name="arch" type="xml">
+            <search string="Search Equipment Master">
+                <field name="equipment_id" string="All"
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                           ('equipment_id', 'ilike', self),
+                           ('name.name', 'ilike', self),
+                           ('category_id', 'ilike', self),
+                           ('manufacturer', 'ilike', self),
+                           ('model_number', 'ilike', self),
+                           ('serial_number', 'ilike', self),
+                           ('part_number', 'ilike', self),
+                           ('child_part_no', 'ilike', self),
+                           ('invoice_number', 'ilike', self),
+                           ('equipment_status', 'ilike', self),
+                           ('criticality', 'ilike', self),
+                           ('company_id.name', 'ilike', self),
+                           ('user_id.name', 'ilike', self),
+                           ('partner_id.name', 'ilike', self),
+                           ('site_name', 'ilike', self),
+                           ('building', 'ilike', self),
+                           ('department', 'ilike', self),
+                           ('contact_person', 'ilike', self),
+                           ('contact_number', 'ilike', self),
+                           ('email', 'ilike', self)]"/>
+                <field name="equipment_id" string="Equipment ID"/>
+                <field name="name" string="Model Name"/>
+                <field name="serial_number" string="Serial Number"/>
+                <field name="partner_id" string="Customer Name"/>
+            </search>
+        </field>
+    </record>
+
     <!-- Equipment Master Search View -->
     <record id="view_equipment_master_search" model="ir.ui.view">
         <field name="name">equipment.master.search</field>
