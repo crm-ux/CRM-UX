@@ -34,9 +34,13 @@ def search_non_text_fields(model, value, date_fields=(), number_fields=()):
         if not hit:
             for fname in valid_num_fields:
                 v = rec.get(fname)
-                if v not in (False, None) and value in str(v).lower():
-                    hit = True
-                    break
+                if v not in (False, None):
+                    if value in str(v).lower():
+                        hit = True
+                        break
+                    if isinstance(v, float) and value in f'{v:.2f}':
+                        hit = True
+                        break
         if hit:
             matched_ids.append(rec['id'])
 

@@ -79,11 +79,12 @@
         <field name="arch" type="xml">
             <search string="Search Unscheduled Tasks">
                 <field name="name" string="All"
-                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|',
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|',
                            ('name', 'ilike', self),
                            ('assigned_to_id.name', 'ilike', self),
                            ('assigned_by_id.name', 'ilike', self),
                            ('company_id.name', 'ilike', self),
+                           ('related_model', 'ilike', self),
                            ('related_record_display', 'ilike', self),
                            ('partner_id.name', 'ilike', self),
                            ('instructions', 'ilike', self),
