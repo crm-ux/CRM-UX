@@ -104,9 +104,16 @@
             <xpath expr="//field[@name='x_lead_age_days']" position="after">
                 <field name="x_quote_validity" string="Validity" column_invisible="not context.get('is_quote_stage')"/>
             </xpath>
+        </field>
+    </record>
+    <record id="view_crm_lead_search_quote_number" model="ir.ui.view">
+        <field name="name">crm.lead.search.quote.number</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
             <xpath expr="//field[@name='name']" position="before">
                 <field name="x_quote_number" string="Quote Number"/>
             </xpath>
-        </field>
-    </record>
+     </field>
+ </record>
 </odoo>
