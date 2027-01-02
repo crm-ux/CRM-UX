@@ -104,6 +104,9 @@
             <xpath expr="//field[@name='x_lead_age_days']" position="after">
                 <field name="x_quote_validity" string="Validity" column_invisible="not context.get('is_quote_stage')"/>
             </xpath>
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="x_quote_number" string="Quote Number"/>
+            </xpath>
         </field>
     </record>
 </odoo>

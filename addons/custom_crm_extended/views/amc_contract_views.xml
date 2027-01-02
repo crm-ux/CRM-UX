@@ -159,6 +159,18 @@
         </field>
     </record>
 
+    <record id="view_amc_contract_search" model="ir.ui.view">
+        <field name="name">amc.contract.search</field>
+        <field name="model">amc.contract</field>
+        <field name="arch" type="xml">
+            <search string="Search AMC Contracts">
+                <field name="name" string="AMC No."/>
+                <field name="partner_id" string="Customer Name"/>
+                <field name="contract_status" string="Status"/>
+            </search>
+        </field>
+    </record>
+
     <!-- Window Action -->
     <record id="action_amc_contract" model="ir.actions.act_window">
         <field name="name">Annual Maintenance Contracts</field>
