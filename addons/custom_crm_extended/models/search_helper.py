@@ -25,10 +25,12 @@ def search_non_text_fields(model, value, date_fields=(), number_fields=()):
         for fname in valid_date_fields:
             v = rec.get(fname)
             if v:
-                if value in str(v).lower():
-                    hit = True
-                    break
-                if hasattr(v, 'strftime') and value in v.strftime('%d/%m/%Y'):
+                if hasattr(v, 'strftime'):
+                    date_str = v.strftime('%d/%m/%Y %H:%M') + ' ' + v.strftime('%Y-%m-%d %H:%M')
+                    if value in date_str.lower():
+                        hit = True
+                        break
+                elif value in str(v).lower():
                     hit = True
                     break
         if not hit:
