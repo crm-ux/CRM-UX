@@ -140,7 +140,7 @@
     </record>
 
     <!-- Equipment Master Search View -->
-    <record id="view_equipment_master_search" model="ir.ui.view">
+    <!-- <record id="view_equipment_master_search" model="ir.ui.view">
         <field name="name">equipment.master.search</field>
         <field name="model">equipment.master</field>
         <field name="arch" type="xml">
@@ -159,7 +159,7 @@
                 </group>
             </search>
         </field>
-    </record>
+    </record> -->
 
     <!-- Window Action -->
     <record id="action_equipment_master" model="ir.actions.act_window">
