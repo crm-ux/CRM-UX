@@ -930,8 +930,9 @@ function navigateBackFromForm(resModel, actionService) {
     } else {
         window.history.back();
     }
+}
 
-    // ── Maintain Record IDs in SessionStorage for Pager Persistence Across Refresh ──
+// ── Maintain Record IDs in SessionStorage for Pager Persistence Across Refresh ──
     patch(ListController.prototype, {
         setup() {
             super.setup(...arguments);
