@@ -14,6 +14,7 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { _t } from "@web/core/l10n/translation";
 import { notificationService } from "@web/core/notifications/notification_service";
 import { user } from "@web/core/user";
+import { Dropdown } from "@web/core/dropdown/dropdown";
 
 // Global error handler: Catch FetchRecordError / Missing Record errors and prevent Owl lifecycle crashes
 registry.category("error_handlers").add("missing_record_error_handler", ({ error, env }) => {
@@ -82,7 +83,6 @@ document.addEventListener("drop", (ev) => {
         fileInput.dispatchEvent(new Event("change", { bubbles: true }));
     }
 });
-
 
 // Centralized Interceptor: Convert Missing Record error notifications into clean Modal Popup
 patch(notificationService, {
@@ -1680,4 +1680,10 @@ document.addEventListener("focusout", (ev) => {
         const wrapper = inp.closest(".crm_po_number_wrapper");
         setTimeout(() => wrapper && wrapper.classList.remove("crm_editing"), 150);
     }
+});
+
+patch(Dropdown.prototype, {
+    get isBottomSheet() {
+        return false;
+    },
 });
