@@ -106,14 +106,37 @@
             </xpath>
         </field>
     </record>
-    <record id="view_crm_lead_search_quote_number" model="ir.ui.view">
+        <record id="view_crm_lead_search_quote_number" model="ir.ui.view">
         <field name="name">crm.lead.search.quote.number</field>
         <field name="model">crm.lead</field>
         <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='name']" position="before">
+                <field name="name" string="All"
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                           ('name', 'ilike', self),
+                           ('x_quote_number', 'ilike', self),
+                           ('partner_id.name', 'ilike', self),
+                           ('contact_name', 'ilike', self),
+                           ('email_from', 'ilike', self),
+                           ('phone', 'ilike', self),
+                           ('company_id.name', 'ilike', self),
+                           ('city', 'ilike', self),
+                           ('state_id.name', 'ilike', self),
+                           ('country_id.name', 'ilike', self),
+                           ('user_id.name', 'ilike', self),
+                           ('x_assign_to_id.name', 'ilike', self),
+                           ('team_id.name', 'ilike', self),
+                           ('stage_id.name', 'ilike', self),
+                           ('campaign_id.name', 'ilike', self),
+                           ('medium_id.name', 'ilike', self),
+                           ('source_id.name', 'ilike', self),
+                           ('lost_reason_id.name', 'ilike', self),
+                           ('tag_ids.name', 'ilike', self),
+                           ('create_uid.name', 'ilike', self)]"/>
                 <field name="x_quote_number" string="Quote Number"/>
             </xpath>
-     </field>
+        </field>
+    </record>
  </record>
 </odoo>
