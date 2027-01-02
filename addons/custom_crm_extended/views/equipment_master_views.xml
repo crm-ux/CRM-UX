@@ -110,7 +110,7 @@
         <field name="arch" type="xml">
             <search string="Search Equipment Master">
                 <field name="equipment_id" string="All"
-                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
                            ('equipment_id', 'ilike', self),
                            ('name.name', 'ilike', self),
                            ('category_id', 'ilike', self),
@@ -127,10 +127,20 @@
                            ('partner_id.name', 'ilike', self),
                            ('site_name', 'ilike', self),
                            ('building', 'ilike', self),
+                           ('floor', 'ilike', self),
                            ('department', 'ilike', self),
+                           ('room_number', 'ilike', self),
+                           ('address', 'ilike', self),
                            ('contact_person', 'ilike', self),
                            ('contact_number', 'ilike', self),
-                           ('email', 'ilike', self)]"/>
+                           ('email', 'ilike', self),
+                           ('service_contract', 'ilike', self),
+                           ('running_status', 'ilike', self),
+                           ('firmware_version', 'ilike', self),
+                           ('accessories', 'ilike', self),
+                           ('remarks', 'ilike', self),
+                           ('create_uid.name', 'ilike', self),
+                           ('write_uid.name', 'ilike', self)]"/>
                 <field name="equipment_id" string="Equipment ID"/>
                 <field name="name" string="Model Name"/>
                 <field name="serial_number" string="Serial Number"/>
