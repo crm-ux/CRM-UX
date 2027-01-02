@@ -233,6 +233,18 @@ class CrmDashboard extends Component {
                 }
             }
 
+            const onPageScroll = (ev) => {
+                if (!this.state.globalSearchOpen) return;
+                if (ev.target && ev.target.closest && ev.target.closest(".crm-global-search-dropdown")) {
+                    return; // ignore scrolls inside the results dropdown
+                }
+                this.state.globalSearchOpen = false;
+            };
+            document.addEventListener("scroll", onPageScroll, true);
+            onWillUnmount(() => {
+                document.removeEventListener("scroll", onPageScroll, true);
+            });
+
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('.crm-dropdown-container')) {
                     this.state.userDropdownOpen = false;
