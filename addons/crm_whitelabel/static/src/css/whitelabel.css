@@ -3340,4 +3340,26 @@ button[class*="import_template"] i,
     .o_control_panel .o-form-buttonbox {
         order: 4 !important;
     }
+
+    .o_control_panel .o-form-buttonbox,
+    .o_control_panel_breadcrumbs .o-form-buttonbox,
+    .o_control_panel_breadcrumbs .oe_button_box,
+    .o_control_panel_actions .oe_button_box {
+        order: 99 !important;
+        width: auto !important;
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .o-form-buttonbox>.oe_stat_button {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        width: auto !important;
+        min-width: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
 }
