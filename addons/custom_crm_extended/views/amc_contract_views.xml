@@ -165,7 +165,7 @@
         <field name="arch" type="xml">
             <search string="Search AMC Contracts">
                 <field name="name" string="All"
-                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
                            ('name', 'ilike', self),
                            ('contract_status', 'ilike', self),
                            ('partner_id.name', 'ilike', self),
@@ -182,7 +182,8 @@
                            ('company_id.name', 'ilike', self),
                            ('user_id.name', 'ilike', self),
                            ('create_uid.name', 'ilike', self),
-                           ('write_uid.name', 'ilike', self)]"/>
+                           ('write_uid.name', 'ilike', self),
+                           ('x_extra_search', 'ilike', self)]"/>
                 <field name="name" string="AMC No."/>
                 <field name="partner_id" string="Customer Name"/>
                 <field name="contract_status" string="Status"/>

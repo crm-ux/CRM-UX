@@ -43,7 +43,7 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='name']" position="before">
                 <field name="name" string="All"
-                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|',
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|',
                            ('name', 'ilike', self),
                            ('email', 'ilike', self),
                            ('phone', 'ilike', self),
@@ -56,7 +56,8 @@
                            ('x_floor', 'ilike', self),
                            ('x_department', 'ilike', self),
                            ('x_room_number', 'ilike', self),
-                           ('street', 'ilike', self)]"/>
+                           ('street', 'ilike', self),
+                           ('x_extra_search', 'ilike', self)]"/>
             </xpath>
         </field>
     </record>
