@@ -367,7 +367,7 @@
         <field name="arch" type="xml">
             <search string="Service Tickets">
                 <field name="name" string="All"
-                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
                            ('name', 'ilike', self),
                            ('ticket_id', 'ilike', self),
                            ('company_id.name', 'ilike', self),
@@ -381,7 +381,6 @@
                            ('model_number', 'ilike', self),
                            ('serial_number', 'ilike', self),
                            ('part_number', 'ilike', self),
-                           ('complaint_type', 'ilike', self),
                            ('complaint_type_id.name', 'ilike', self),
                            ('complaint_description', 'ilike', self),
                            ('priority', 'ilike', self),
