@@ -64,7 +64,7 @@ class AmcContractExtraSearch(models.Model):
     def _search_extra_all(self, operator, value):
         return search_non_text_fields(
             self, value,
-            date_fields=('date', 'contract_start_date', 'contract_end_date', 'create_date'),
+            date_fields=('date', 'warranty_start_date', 'warranty_end_date', 'contract_start_date', 'contract_end_date', 'create_date'),
             number_fields=('contract_value',),
         )
 
@@ -77,7 +77,7 @@ class EquipmentMasterExtraSearch(models.Model):
     def _search_extra_all(self, operator, value):
         return search_non_text_fields(
             self, value,
-            date_fields=('invoice_date', 'warranty_start_date', 'warranty_end_date', 'installation_date', 'create_date'),
+            date_fields=('invoice_date', 'warranty_start_date', 'warranty_end_date', 'installation_date', 'last_preventive_maintenance', 'next_preventive_maintenance', 'last_breakdown_date', 'calibration_due_date', 'create_date'),
             number_fields=(),
         )
 
@@ -90,7 +90,7 @@ class ServiceTicketExtraSearch(models.Model):
     def _search_extra_all(self, operator, value):
         return search_non_text_fields(
             self, value,
-            date_fields=('create_date', 'write_date'),
+            date_fields=('ticket_datetime', 'visit_date', 'service_start_time', 'service_end_time', 'create_date', 'write_date'),
             number_fields=(),
         )
 
@@ -142,7 +142,7 @@ class CrmTaskManagementExtraSearch(models.Model):
     def _search_extra_all(self, operator, value):
         return search_non_text_fields(
             self, value,
-            date_fields=('create_date', 'deadline'),
+            date_fields=('date_assigned', 'create_date', 'deadline'),
             number_fields=(),
         )
 
@@ -155,7 +155,7 @@ class VoucherBatchExtraSearch(models.Model):
     def _search_extra_all(self, operator, value):
         return search_non_text_fields(
             self, value,
-            date_fields=('create_date', 'write_date'),
+            date_fields=('submission_date', 'expense_date', 'create_date', 'write_date'),
             number_fields=(),
         )
 
@@ -168,6 +168,6 @@ class CrmPersonalTodoExtraSearch(models.Model):
     def _search_extra_all(self, operator, value):
         return search_non_text_fields(
             self, value,
-            date_fields=('create_date',),
-            number_fields=(),
+            date_fields=('target_date', 'reminder_datetime', 'create_date'),
+            number_fields=('reminder_time',),
         )
