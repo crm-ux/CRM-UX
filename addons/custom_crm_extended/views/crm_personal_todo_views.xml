@@ -91,6 +91,17 @@
         <field name="model">crm.personal.todo</field>
         <field name="arch" type="xml">
             <search string="Personal To-Do">
+                <field name="name" string="All"
+                       filter_domain="['|','|','|','|','|','|','|','|',
+                           ('name', 'ilike', self),
+                           ('user_id.name', 'ilike', self),
+                           ('priority', 'ilike', self),
+                           ('state', 'ilike', self),
+                           ('notes', 'ilike', self),
+                           ('issue_reason', 'ilike', self),
+                           ('create_uid.name', 'ilike', self),
+                           ('write_uid.name', 'ilike', self),
+                           ('x_extra_search', 'ilike', self)]"/>
                 <field name="name"/>
                 <separator/>
                 <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>

@@ -360,13 +360,14 @@
         </field>
     </record>
 
-    <record id="view_service_ticket_search_all" model="ir.ui.view">
-        <field name="name">service.ticket.search.all</field>
+    <!-- Service Ticket Search View -->
+    <record id="view_service_ticket_search" model="ir.ui.view">
+        <field name="name">service.ticket.search</field>
         <field name="model">service.ticket</field>
         <field name="arch" type="xml">
-            <search string="Search Service Tickets">
+            <search string="Service Tickets">
                 <field name="name" string="All"
-                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|','|',
                            ('name', 'ilike', self),
                            ('ticket_id', 'ilike', self),
                            ('company_id.name', 'ilike', self),
@@ -381,26 +382,18 @@
                            ('serial_number', 'ilike', self),
                            ('part_number', 'ilike', self),
                            ('complaint_type', 'ilike', self),
+                           ('complaint_type_id.name', 'ilike', self),
                            ('complaint_description', 'ilike', self),
                            ('priority', 'ilike', self),
                            ('engineer_id.name', 'ilike', self),
                            ('report_number', 'ilike', self),
+                           ('root_cause', 'ilike', self),
+                           ('corrective_action', 'ilike', self),
                            ('spare_parts_used', 'ilike', self),
-                           ('ticket_status', 'ilike', self)]"/>
-                <field name="name" string="Ticket Number"/>
-                <field name="partner_id" string="Customer Name"/>
-                <field name="serial_number" string="Serial Number"/>
-                <field name="ticket_status" string="Status"/>
-            </search>
-        </field>
-    </record>
-
-    <!-- Service Ticket Search View -->
-    <record id="view_service_ticket_search" model="ir.ui.view">
-        <field name="name">service.ticket.search</field>
-        <field name="model">service.ticket</field>
-        <field name="arch" type="xml">
-            <search string="Service Tickets">
+                           ('ticket_status', 'ilike', self),
+                           ('create_uid.name', 'ilike', self),
+                           ('write_uid.name', 'ilike', self),
+                           ('x_extra_search', 'ilike', self)]"/>
                 <field name="ticket_id" string="Ticket ID"/>
                 <field name="partner_id"/>
                 <field name="equipment_id"/>

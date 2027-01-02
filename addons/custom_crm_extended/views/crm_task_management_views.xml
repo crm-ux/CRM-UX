@@ -78,6 +78,22 @@
         <field name="model">crm.task.management</field>
         <field name="arch" type="xml">
             <search string="Search Unscheduled Tasks">
+                <field name="name" string="All"
+                       filter_domain="['|','|','|','|','|','|','|','|','|','|','|','|','|',
+                           ('name', 'ilike', self),
+                           ('assigned_to_id.name', 'ilike', self),
+                           ('assigned_by_id.name', 'ilike', self),
+                           ('company_id.name', 'ilike', self),
+                           ('related_record_display', 'ilike', self),
+                           ('partner_id.name', 'ilike', self),
+                           ('instructions', 'ilike', self),
+                           ('complaint_notes', 'ilike', self),
+                           ('state', 'ilike', self),
+                           ('recurrence_period', 'ilike', self),
+                           ('create_uid.name', 'ilike', self),
+                           ('write_uid.name', 'ilike', self),
+                           ('x_extra_search', 'ilike', self),
+                           ('lead_id.name', 'ilike', self)]"/>
                 <field name="name" string="Task" filter_domain="['|', ('name', 'ilike', self), ('assigned_to_id', 'ilike', self)]"/>
                 <field name="assigned_to_id" string="Assigned To"/>
                 <field name="assigned_by_id" string="Assigned By"/>

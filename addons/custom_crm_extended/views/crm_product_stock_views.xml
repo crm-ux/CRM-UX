@@ -49,6 +49,15 @@
         <field name="model">crm.product.stock</field>
         <field name="arch" type="xml">
             <search string="Search Product Stock">
+                <field name="product_id" string="All"
+                       filter_domain="['|','|','|','|','|','|',
+                           ('product_id.name', 'ilike', self),
+                           ('product_id.default_code', 'ilike', self),
+                           ('stock_status', 'ilike', self),
+                           ('user_id.name', 'ilike', self),
+                           ('create_uid.name', 'ilike', self),
+                           ('write_uid.name', 'ilike', self),
+                           ('x_extra_search', 'ilike', self)]"/>
                 <field name="product_id" string="Product"/>
                 <field name="user_id" string="Updated By"/>
                 <separator/>
